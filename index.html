@@ -37,12 +37,12 @@ footer button{margin-top:10px;min-height:46px;padding:0 22px;border:0;border-rad
 <main class="kartu" id="isi"></main>
 <footer id="kaki"></footer>
 <script>
-// QR berisi NISN, NIS, kode kartu, nama. Data lengkap diambil dari Google Sheet sekolah hanya kalau kodenya cocok. Tidak mencatat absen.
+// QR berisi NISN, NIS, kode kartu, nama. Data lengkap diambil dari Google Sheet sekolah hanya kalau kodenya cocok.
 const API='https://script.google.com/macros/s/AKfycbwwOHHrwy-_VmGLtiMnDYDUUP_7xXBIO3WJ8yhVkfqo9dqrEvm4qQNc6WryBTZp8daR/exec',SEKOLAH='SMP Negeri 3 Sepatan Timur',$=i=>document.getElementById(i);
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const urlFoto=u=>{const m=/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,})/.exec(u);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w400':u};
 const siluet=c=>{const f=el('div',null,'foto ksg'+(c||''));f.innerHTML='<svg viewBox="0 0 90 120" aria-hidden="true"><path d="M45 26a19 21 0 1 1 0 42 19 21 0 1 1 0-42zM8 120c0-30 14-44 37-44s37 14 37 44z" fill="#8FA1B5"/></svg>';return f};
-const IDENTITAS='Halaman ini hanya menampilkan identitas, tidak mencatat absen.';
+const IDENTITAS='Identitas siswa sesuai data sekolah';
 let giliran=0;
 function kaki(t,ulang){$('kaki').replaceChildren(el('div',t));if(ulang){const b=el('button','Coba lagi');b.onclick=tampil;$('kaki').append(b)}}
 function gambar(o,mode){ // mode: muat, lengkap, ringkas
@@ -68,8 +68,8 @@ async function tampil(){
  const [nisn,nis]=d,kode=d.length>3&&/^[0-9a-f]{12}$/.test(d[2])?d[2]:'',nama=d.length>1?d[d.length-1]:'',o={nisn,nis,nama};
  if(!location.hash)return pesan('Halaman sudah aktif','Scan QR di kartu pelajar '+SEKOLAH+' untuk melihat identitas siswa.');
  if(!nama||!/^\d{4,12}$/.test(nisn||''))return pesan('Kartu tidak terbaca','Coba scan ulang QR di kartu pelajar.');
- if(!kode){gambar(o,'ringkas');return kaki(IDENTITAS)}
- gambar(o,'muat');kaki(IDENTITAS);
+ if(!kode){gambar(o,'ringkas');return kaki('Identitas siswa dari kartu pelajar')}
+ gambar(o,'muat');kaki('');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{
   const r=await(await fetch(API,{method:'POST',body:JSON.stringify({aksi:'kartu',nisn,kode}),signal:c.signal})).json();if(no!==giliran)return;
