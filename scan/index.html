@@ -42,11 +42,24 @@ input,select{width:100%;min-height:50px;border:2px solid #8496AC;border-radius:1
 @media(prefers-reduced-motion:reduce){.kartu{animation:none}}
 .kartu::before{content:"";position:absolute;inset:12px;background:url(../logo.webp) center/contain no-repeat;opacity:.16}
 .kartu>*{position:relative}
-.kartu img{width:120px;height:160px;object-fit:cover;object-position:top;border-radius:12px;border:3px solid #0F3A6B;background:#D71920;display:block;margin:0 auto 14px}
+.kartu .foto{width:96px;height:128px;object-fit:cover;object-position:top;border-radius:12px;border:3px solid #0F3A6B;background:#D71920;display:block;margin:0 auto 14px}
 .kartu h3{font-size:25px;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 .kartu dl{margin-top:14px}.kartu dl div{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #B9C6D6;font-size:18px}
 dt{color:#34455A}dd{margin:0;font-weight:700}
-#pop button{background:rgba(255,255,255,.95);color:#12263F;width:100%;max-width:400px}
+#pop{overflow-y:auto;justify-content:safe center;gap:16px}
+#pop>*{flex:none}
+#pop button{background:none;color:inherit;text-decoration:underline;min-height:44px}
+.lanjut{display:flex;align-items:center;justify-content:center;gap:22px}
+#mini{width:112px;height:112px;object-fit:cover;border-radius:16px;border:3px solid currentColor;background:#0B1522}
+.hitung{position:relative;width:112px;height:112px}
+.hitung svg{width:100%;height:100%;transform:rotate(-90deg)}
+.hitung circle{fill:none;stroke:currentColor;stroke-width:4;opacity:.25}
+.hitung circle+circle{opacity:1;stroke-linecap:round;stroke-dasharray:100}
+#angka{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:700}
+#angka.t{animation:timbul 1s both}
+@keyframes timbul{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.2);opacity:1}40%,70%{transform:scale(1);opacity:1}100%{transform:scale(1.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){#angka.t{animation:none}}
+@media(max-height:740px){#pop{gap:10px;padding:12px 20px}#pop h2{font-size:36px}.kartu{padding:14px 22px}.kartu .foto{width:72px;height:96px;margin-bottom:8px}.kartu dl{margin-top:8px}.kartu dl div{padding:6px 0}#mini,.hitung{width:92px;height:92px}#angka{font-size:42px}}
 #pin{letter-spacing:.5em;text-align:center;font-size:24px}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
@@ -108,7 +121,7 @@ dt{color:#34455A}dd{margin:0;font-weight:700}
  </form>
 </section>
 
-<div id="pop" role="alertdialog" aria-labelledby="pJudul"><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan berikutnya</button></div>
+<div id="pop" role="alertdialog" aria-labelledby="pJudul"><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><div class="lanjut"><video id="mini" playsinline muted autoplay aria-label="Kamera untuk kartu berikutnya"></video><div class="hitung" role="timer"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15.915"></circle><circle id="cincin" cx="20" cy="20" r="15.915" pathLength="100"></circle></svg><span id="angka"></span></div></div><button id="pLanjut">Tutup sekarang</button></div>
 
 <script>
 const API='https://script.google.com/macros/s/AKfycbwwOHHrwy-_VmGLtiMnDYDUUP_7xXBIO3WJ8yhVkfqo9dqrEvm4qQNc6WryBTZp8daR/exec';
@@ -152,7 +165,7 @@ function scanHari(){const t=tglKe(kini());if(hariIni.tgl!==t){hariIni={tgl:t,sca
 async function segarkan(){
  try{
   const j=await minta('data',{kunci});
-  data={siswa:j.siswa,libur:j.libur,terlambat:j.terlambat,tutup:j.tutup,hari:j.hari};simpan('data',data);
+  data={siswa:j.siswa,libur:j.libur,terlambat:j.terlambat,tutup:j.tutup,hari:j.hari,pop:j.pop};simpan('data',data);
   peta=null;
   const s=j.tanggal===tglKe(kini())?{...j.scan}:{};
   antre.forEach(a=>{if(tglKe(a.waktu+selisih)===j.tanggal&&!s[a.nisn])s[a.nisn]=jamKe(a.waktu+selisih)});
@@ -190,12 +203,13 @@ function bacaQr(t){
 let peta=null;
 const cariSiswa=n=>{if(!peta)peta=new Map((data?data.siswa:[]).map(s=>[s.nisn,s]));return peta.get(n)};
 const rapi=n=>n&&n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s.\-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()):n;
-let terakhir='',lihat=0,popId='',popT=0;
+let terakhir='',popId='',popT=0,popMulai=0;const lihatan=new Map();
 function terbaca(t){
- if($('pop').classList.contains('on'))return;
- const w=Date.now();
- if(t===terakhir&&w-lihat<1500){lihat=w;return} // kartu yang sama masih di depan kamera
- terakhir=t;lihat=w;
+ const w=Date.now(),buka_=$('pop').classList.contains('on');
+ if(buka_&&t!==terakhir&&w-popMulai<1200)return; // hasil sebelumnya sempat terbaca dulu
+ const lalu=lihatan.get(t)||0;lihatan.set(t,w);
+ if(buka_&&t===terakhir||w-lalu<1500)return; // kartu yang sama masih di depan kamera
+ terakhir=t;
  const q=bacaQr(t);
  if(!q)return tampil('BukanKartu',{});
  const s=cariSiswa(q.nisn),o={...q,...(s||{})},j=kini(),jam=jamKe(j),m=menit(jam),tg=tglKe(j),scan=scanHari();
@@ -217,15 +231,25 @@ function tampil(h,o,jam,id){
  $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam,Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN tidak ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
  k.replaceChildren();k.style.display=o.nisn?'':'none';
  if(o.nisn){
-  if(o.foto){const i=new Image();i.alt='Foto siswa';i.onerror=()=>i.remove();i.src=o.foto;k.append(i)}
+  if(o.foto){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.remove();i.src=o.foto;k.append(i)}
   k.append(el('h3',rapi(o.nama)||'Siswa'),el('p','Siswa SMP Negeri 3 Sepatan Timur'));
   const d=el('dl');[['NISN',o.nisn],['NIS',o.nis]].forEach(([a,b])=>{if(b){const w=el('div');w.append(el('dt',a),el('dd',b));d.append(w)}});k.append(d);
  }
  p.classList.add('on');bunyi(h==='Hadir'?[880]:h==='Terlambat'?[660,660]:[300]);
  if(navigator.vibrate)navigator.vibrate(h==='Hadir'?80:[80,60,80]);
- clearTimeout(popT);popT=setTimeout(tutupPop,h==='Hadir'?2200:3200);
+ if(aliran&&$('mini').srcObject!==aliran)$('mini').srcObject=aliran;
+ $('mini').play().catch(()=>{});popMulai=Date.now();hitungMundur(Math.min(30,Math.max(2,+(data&&data.pop)||10)));
 }
-function tutupPop(){clearTimeout(popT);$('pop').classList.remove('on');popId='';lihat=Date.now()}
+function hitungMundur(n){
+ clearInterval(popT);const akhir=Date.now()+n*1000,a=$('angka'),c=$('cincin');let lama=0;
+ const jalan=()=>{
+  const s=Math.ceil((akhir-Date.now())/1000);if(s<=0)return tutupPop();
+  if(s===lama)return;lama=s;a.textContent=s;a.classList.remove('t');void a.offsetWidth;a.classList.add('t');
+  c.style.transition=s===n?'none':'stroke-dashoffset 1s linear';c.style.strokeDashoffset=100-100*s/n;
+ };
+ jalan();popT=setInterval(jalan,100);
+}
+function tutupPop(){clearInterval(popT);$('pop').classList.remove('on');popId='';if(terakhir)lihatan.set(terakhir,Date.now())}
 $('pLanjut').onclick=tutupPop;
 let ac;
 function bunyi(n){try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running'){ac.resume();return}n.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.16;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)})}catch(e){}}
@@ -249,7 +273,7 @@ async function mulaiKamera(){
   aliran=a;$('v').srcObject=a;await $('v').play();
   if(navigator.wakeLock)navigator.wakeLock.request('screen').then(k=>kunciLayar=k).catch(()=>{});
   while(no===putaran){
-   if($('v').readyState>=2&&!$('pop').classList.contains('on')){try{const t=await detektor($('v'));if(t&&no===putaran)terbaca(t)}catch(e){}}
+   if($('v').readyState>=2){try{const t=await detektor($('v'));if(t&&no===putaran)terbaca(t)}catch(e){}}
    await new Promise(r=>setTimeout(r,120));
   }
  }catch(e){
