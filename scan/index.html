@@ -42,19 +42,25 @@ input,select{width:100%;min-height:50px;border:2px solid #8496AC;border-radius:1
 @media(prefers-reduced-motion:reduce){.kartu{animation:none}}
 .kartu::before{content:"";position:absolute;inset:12px;background:url(../logo.webp) center/contain no-repeat;opacity:.16}
 .kartu>*{position:relative}
-.kartu .foto{width:96px;height:128px;object-fit:cover;object-position:top;border-radius:12px;border:3px solid #0F3A6B;background:#D71920;display:block;margin:0 auto 14px}
+.kartu .foto{width:108px;height:144px;object-fit:cover;object-position:top;border-radius:12px;border:3px solid #0F3A6B;background:#D71920;display:block;margin:0 auto 10px}
 .kartu h3{font-size:25px;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
-.kartu dl{margin-top:14px}.kartu dl div{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #B9C6D6;font-size:18px}
+.kartu .kls{display:block;width:fit-content;margin:8px auto 0;padding:5px 18px;border-radius:10px;background:#0F3A6B;color:#fff;font-size:21px;font-weight:800;line-height:1.25}
+.kartu dl{margin-top:14px;position:relative}
+.kartu .br{position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:42px;padding:4px 0;border-top:1px solid #B9C6D6;font-size:17px;line-height:1.25}
+.kartu .br dt{flex:none}.kartu .br dd{min-width:0;text-align:right;overflow-wrap:anywhere}.kartu .br dd span{display:inline-block}
+.kartu .br.pj dd{font-size:15px}
 dt{color:#34455A}dd{margin:0;font-weight:700}
 #pop{overflow-y:auto;justify-content:safe center;gap:16px}
 #pop>*{flex:none}
 #pKartu{min-height:236px;display:flex;flex-direction:column;justify-content:center}
 #pop button{background:#fff;color:#12263F;width:100%;max-width:400px;min-height:58px;font-size:18px;margin-top:10px}
 #angka{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(70vw,270px);line-height:1;font-weight:800;color:#0F3A6B;opacity:0;pointer-events:none}
+dl #angka{font-size:122px}
 #angka.t{animation:timbul 1s both}
 @keyframes timbul{0%{transform:scale(.2);opacity:0}22%{transform:scale(1.12);opacity:.26}32%,60%{transform:scale(1);opacity:.26}90%,100%{transform:scale(.2);opacity:0}}
 @media(prefers-reduced-motion:reduce){@keyframes timbul{0%,90%,100%{opacity:0}20%,65%{opacity:.26}}}
-@media(max-height:740px){#pop{gap:10px;padding:12px 20px}#pop h2{font-size:36px}.kartu{padding:14px 22px}.kartu .foto{width:72px;height:96px;margin-bottom:8px}.kartu dl{margin-top:8px}.kartu dl div{padding:6px 0}}
+@media(max-height:740px){#pop{gap:10px;padding:12px 20px}#pop h2{font-size:36px}.kartu{padding:12px 20px 6px}.kartu .foto{width:84px;height:112px;margin-bottom:6px}.kartu .kls{margin-top:5px;padding:3px 14px;font-size:18px}.kartu dl{margin-top:8px}.kartu .br{min-height:32px;padding:3px 0;font-size:16px}dl #angka{font-size:96px}#pop button{min-height:50px;margin-top:0}}
+@media(max-height:600px){#pop{gap:7px;padding:8px 20px}#pop h2{font-size:30px}#pop .ket{font-size:17px}.kartu .foto{width:75px;height:100px}}
 #pin{letter-spacing:.5em;text-align:center;font-size:24px}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
@@ -251,10 +257,22 @@ function tampil(h,o,jam,id){
  if(o.nisn){
   const gbr=o.foto?urlFoto(o.foto):(foto.get(o.nisn)||{}).d;
   if(gbr){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.remove();i.referrerPolicy='no-referrer';i.src=gbr;k.append(i)}
-  k.append(el('h3',rapi(o.nama)||'Siswa'),el('p','Siswa SMP Negeri 3 Sepatan Timur'));
-  const d=el('dl');[['NISN',o.nisn],['NIS',o.nis]].forEach(([a,b])=>{if(b){const w=el('div');w.append(el('dt',a),el('dd',b));d.append(w)}});k.append(d);
+  k.append(el('h3',rapi(o.nama)||'Siswa'));
+  if(o.kelas){const c=el('div','Kelas '+o.kelas.replace(/^kelas\s*/i,''));c.className='kls';k.append(c)}
+  else k.append(el('p','Siswa SMP Negeri 3 Sepatan Timur'));
+  const d=el('dl');d.append(ANGKA);
+  [['NIS',o.nis],['NISN',o.nisn],['Jenis kelamin',o.jk],['TTL',o.ttl]].forEach(([a,b])=>{if(!b)return;
+   const w=el('div'),dd=el('dd');w.className='br';
+   // TTL: kalau tidak muat satu baris, tempat di atas dan tanggal di bawah
+   const m=a==='TTL'&&/^(.*,)\s*([^,]+)$/.exec(b);
+   if(m){dd.append(el('span',m[1]),' ',el('span',m[2]));if(b.length>26)w.classList.add('pj')}else dd.textContent=b;
+   w.append(el('dt',a),dd);d.append(w)});
+  k.append(d);
  }
- p.classList.add('on');bunyi(h==='Hadir'?[880]:h==='Terlambat'?[660,660]:[300]);
+ p.classList.add('on');
+ // nama panjang: huruf mengecil sampai muat 2 baris, paling kecil 18
+ const j=k.querySelector('h3');for(let u=25;u>=18;u--){j.style.fontSize=u+'px';if(j.offsetHeight<=u*1.2*2+2)break}
+ bunyi(h==='Hadir'?[880]:h==='Terlambat'?[660,660]:[300]);
  if(navigator.vibrate)navigator.vibrate(h==='Hadir'?80:[80,60,80]);
  popMulai=Date.now();hitungMundur(Math.min(30,Math.max(2,+(data&&data.pop)||10)));
 }
