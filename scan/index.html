@@ -161,14 +161,33 @@ async function segarkan(){
  try{
   const j=await minta('data',{kunci});
   data={siswa:j.siswa,libur:j.libur,terlambat:j.terlambat,tutup:j.tutup,hari:j.hari,pop:j.pop};simpan('data',data);
-  peta=null;
+  peta=null;muatFoto();
   const s=j.tanggal===tglKe(kini())?{...j.scan}:{};
   antre.forEach(a=>{if(tglKe(a.waktu+selisih)===j.tanggal&&!s[a.nisn])s[a.nisn]=jamKe(a.waktu+selisih)});
   hariIni={tgl:j.tanggal,scan:s};simpan('hari',hariIni);
  }catch(e){tolak(e)}
  pita();
 }
-function tolak(e){if(e.kode==='HP'){kunci='';simpan('kunci','');$('eDaftar').textContent=e.message;buka('daftar')}}
+// ===== foto kecil: diambil sekali, lalu disimpan di HP ini supaya tetap tampil saat internet putus =====
+const foto=new Map();let ambilFoto=false;
+const gudang=(mode,aksi)=>new Promise((ok,g)=>{const r=indexedDB.open('scanFoto',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto');r.onerror=()=>g(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('foto',mode),q=aksi(t.objectStore('foto'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();g(t.error)}}});
+const fotoSiap=(async()=>{try{const k=await gudang('readonly',t=>t.getAllKeys()),v=await gudang('readonly',t=>t.getAll());k.forEach((n,i)=>foto.set(n,v[i]))}catch(e){}})();
+async function muatFoto(){
+ if(ambilFoto||!data)return;ambilFoto=true;
+ try{
+  await fotoSiap;
+  const perlu=new Map(data.siswa.filter(s=>s.v).map(s=>[s.nisn,s.v])),buang=[...foto.keys()].filter(n=>!perlu.has(n));
+  if(buang.length){buang.forEach(n=>foto.delete(n));await gudang('readwrite',t=>{buang.forEach(n=>t.delete(n))}).catch(()=>{})}
+  const kurang=[...perlu].filter(([n,v])=>!foto.has(n)||foto.get(n).v!==v).map(([n])=>n);
+  for(let i=0;i<kurang.length;i+=30){
+   const j=await minta('foto',{kunci,nisn:kurang.slice(i,i+30)}),b=Object.entries(j.foto);
+   b.forEach(([n,d])=>foto.set(n,{v:perlu.get(n),d}));
+   await gudang('readwrite',t=>{b.forEach(([n,d])=>t.put({v:perlu.get(n),d},n))}).catch(()=>{});
+  }
+ }catch(e){tolak(e)}
+ ambilFoto=false;
+}
+function tolak(e){if(e.kode==='HP'){kunci='';simpan('kunci','');data=null;simpan('data',null);foto.clear();gudang('readwrite',t=>t.clear()).catch(()=>{});$('eDaftar').textContent=e.message;buka('daftar')}}
 let mengirim=false;
 async function kirim(){
  if(mengirim||!antre.length||!kunci)return;
@@ -230,7 +249,8 @@ function tampil(h,o,jam,id){
  k.replaceChildren(ANGKA);
  if(!o.nisn)k.append(el('h3','Kartu tidak dikenali'),el('p','Pakai kartu pelajar SMP Negeri 3 Sepatan Timur'));
  if(o.nisn){
-  if(o.foto){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.remove();i.referrerPolicy='no-referrer';i.src=urlFoto(o.foto);k.append(i)}
+  const gbr=o.foto?urlFoto(o.foto):(foto.get(o.nisn)||{}).d;
+  if(gbr){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.remove();i.referrerPolicy='no-referrer';i.src=gbr;k.append(i)}
   k.append(el('h3',rapi(o.nama)||'Siswa'),el('p','Siswa SMP Negeri 3 Sepatan Timur'));
   const d=el('dl');[['NISN',o.nisn],['NIS',o.nis]].forEach(([a,b])=>{if(b){const w=el('div');w.append(el('dt',a),el('dd',b));d.append(w)}});k.append(d);
  }
