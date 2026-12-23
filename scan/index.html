@@ -220,6 +220,8 @@ function terbaca(t){
  pita();kirim();
 }
 const GAYA={Hadir:['HADIR','#176B3A','#fff'],Terlambat:['TERLAMBAT','#F2C230','#12263F'],Sudah:['SUDAH ABSEN','#3F4E61','#fff'],Tutup:['SCAN DITUTUP','#B3202E','#fff'],Libur:['HARI LIBUR','#3F4E61','#fff'],TidakTerdaftar:['BELUM TERDAFTAR','#B3202E','#fff'],BukanKartu:['BUKAN KARTU PELAJAR','#B3202E','#fff'],WaktuSalah:['JAM HP SALAH','#B3202E','#fff']};
+// link berbagi Google Drive diubah menjadi link gambar
+const urlFoto=u=>{const m=/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,})/.exec(u);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w400':u};
 const ANGKA=el('div');ANGKA.id='angka';ANGKA.setAttribute('aria-hidden','true');
 function tampil(h,o,jam,id){
  const g=GAYA[h]||GAYA.BukanKartu,p=$('pop'),k=$('pKartu');popId=id||'';
@@ -228,7 +230,7 @@ function tampil(h,o,jam,id){
  k.replaceChildren(ANGKA);
  if(!o.nisn)k.append(el('h3','Kartu tidak dikenali'),el('p','Pakai kartu pelajar SMP Negeri 3 Sepatan Timur'));
  if(o.nisn){
-  if(o.foto){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.remove();i.src=o.foto;k.append(i)}
+  if(o.foto){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.remove();i.referrerPolicy='no-referrer';i.src=urlFoto(o.foto);k.append(i)}
   k.append(el('h3',rapi(o.nama)||'Siswa'),el('p','Siswa SMP Negeri 3 Sepatan Timur'));
   const d=el('dl');[['NISN',o.nisn],['NIS',o.nis]].forEach(([a,b])=>{if(b){const w=el('div');w.append(el('dt',a),el('dd',b));d.append(w)}});k.append(d);
  }
