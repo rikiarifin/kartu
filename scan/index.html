@@ -48,15 +48,13 @@ input,select{width:100%;min-height:50px;border:2px solid #8496AC;border-radius:1
 dt{color:#34455A}dd{margin:0;font-weight:700}
 #pop{overflow-y:auto;justify-content:safe center;gap:16px}
 #pop>*{flex:none}
-#pop button{background:none;color:inherit;text-decoration:underline;min-height:44px}
-.lanjut{display:flex;align-items:center;justify-content:center;gap:22px}
-#mini{width:112px;height:112px;object-fit:cover;border-radius:16px;border:3px solid currentColor;background:#0B1522}
-.hitung{width:150px;height:112px;display:flex;align-items:center;justify-content:center;overflow:visible}
-#angka{font-size:112px;line-height:1;font-weight:800;opacity:0}
+#pKartu{min-height:236px;display:flex;flex-direction:column;justify-content:center}
+#pop button{background:#fff;color:#12263F;width:100%;max-width:400px;min-height:58px;font-size:18px;margin-top:10px}
+#angka{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(70vw,270px);line-height:1;font-weight:800;color:#0F3A6B;opacity:0;pointer-events:none}
 #angka.t{animation:timbul 1s both}
-@keyframes timbul{0%{transform:scale(.1);opacity:0}22%{transform:scale(1.18);opacity:1}32%,58%{transform:scale(1);opacity:1}88%,100%{transform:scale(.1);opacity:0}}
-@media(prefers-reduced-motion:reduce){@keyframes timbul{0%,90%,100%{opacity:0}20%,65%{opacity:1}}}
-@media(max-height:740px){#pop{gap:10px;padding:12px 20px}#pop h2{font-size:36px}.kartu{padding:14px 22px}.kartu .foto{width:72px;height:96px;margin-bottom:8px}.kartu dl{margin-top:8px}.kartu dl div{padding:6px 0}#mini{width:92px;height:92px}.hitung{height:92px}#angka{font-size:96px}}
+@keyframes timbul{0%{transform:scale(.2);opacity:0}22%{transform:scale(1.12);opacity:.26}32%,60%{transform:scale(1);opacity:.26}90%,100%{transform:scale(.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){@keyframes timbul{0%,90%,100%{opacity:0}20%,65%{opacity:.26}}}
+@media(max-height:740px){#pop{gap:10px;padding:12px 20px}#pop h2{font-size:36px}.kartu{padding:14px 22px}.kartu .foto{width:72px;height:96px;margin-bottom:8px}.kartu dl{margin-top:8px}.kartu dl div{padding:6px 0}}
 #pin{letter-spacing:.5em;text-align:center;font-size:24px}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
@@ -118,7 +116,7 @@ dt{color:#34455A}dd{margin:0;font-weight:700}
  </form>
 </section>
 
-<div id="pop" role="alertdialog" aria-labelledby="pJudul"><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><div class="lanjut"><video id="mini" playsinline muted autoplay aria-label="Kamera untuk kartu berikutnya"></video><div class="hitung" role="timer"><span id="angka"></span></div></div><button id="pLanjut">Tutup sekarang</button></div>
+<div id="pop" role="alertdialog" aria-labelledby="pJudul"><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan selanjutnya</button></div>
 
 <script>
 const API='https://script.google.com/macros/s/AKfycbwwOHHrwy-_VmGLtiMnDYDUUP_7xXBIO3WJ8yhVkfqo9dqrEvm4qQNc6WryBTZp8daR/exec';
@@ -222,11 +220,13 @@ function terbaca(t){
  pita();kirim();
 }
 const GAYA={Hadir:['HADIR','#176B3A','#fff'],Terlambat:['TERLAMBAT','#F2C230','#12263F'],Sudah:['SUDAH ABSEN','#3F4E61','#fff'],Tutup:['SCAN DITUTUP','#B3202E','#fff'],Libur:['HARI LIBUR','#3F4E61','#fff'],TidakTerdaftar:['BELUM TERDAFTAR','#B3202E','#fff'],BukanKartu:['BUKAN KARTU PELAJAR','#B3202E','#fff'],WaktuSalah:['JAM HP SALAH','#B3202E','#fff']};
+const ANGKA=el('div');ANGKA.id='angka';ANGKA.setAttribute('aria-hidden','true');
 function tampil(h,o,jam,id){
  const g=GAYA[h]||GAYA.BukanKartu,p=$('pop'),k=$('pKartu');popId=id||'';
  p.style.setProperty('--w',g[1]);p.style.setProperty('--t',g[2]);$('pJudul').textContent=g[0];
  $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam,Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN tidak ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
- k.replaceChildren();k.style.display=o.nisn?'':'none';
+ k.replaceChildren(ANGKA);
+ if(!o.nisn)k.append(el('h3','Kartu tidak dikenali'),el('p','Pakai kartu pelajar SMP Negeri 3 Sepatan Timur'));
  if(o.nisn){
   if(o.foto){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.remove();i.src=o.foto;k.append(i)}
   k.append(el('h3',rapi(o.nama)||'Siswa'),el('p','Siswa SMP Negeri 3 Sepatan Timur'));
@@ -234,11 +234,10 @@ function tampil(h,o,jam,id){
  }
  p.classList.add('on');bunyi(h==='Hadir'?[880]:h==='Terlambat'?[660,660]:[300]);
  if(navigator.vibrate)navigator.vibrate(h==='Hadir'?80:[80,60,80]);
- if(aliran&&$('mini').srcObject!==aliran)$('mini').srcObject=aliran;
- $('mini').play().catch(()=>{});popMulai=Date.now();hitungMundur(Math.min(30,Math.max(2,+(data&&data.pop)||10)));
+ popMulai=Date.now();hitungMundur(Math.min(30,Math.max(2,+(data&&data.pop)||10)));
 }
 function hitungMundur(n){
- clearInterval(popT);const akhir=Date.now()+n*1000,a=$('angka');let lama=0;
+ clearInterval(popT);const akhir=Date.now()+n*1000,a=ANGKA;let lama=0;
  const jalan=()=>{
   const s=Math.ceil((akhir-Date.now())/1000);if(s<=0)return tutupPop();
   if(s===lama)return;lama=s;a.textContent=s;a.classList.remove('t');void a.offsetWidth;a.classList.add('t');
