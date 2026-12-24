@@ -78,7 +78,7 @@ async function tampil(){
   const cari=async u=>(await fetch(u,{method:'POST',body:JSON.stringify({aksi:'kartu',nisn,kode}),signal:c.signal})).json();const r=await cari(API);
   if(no!==giliran)return;
   if(r.ok&&r.siswa){gambar({...r.siswa,nama:rapi(r.siswa.nama)},'lengkap');kaki(IDENTITAS)}
-  else{gambar(o,'ringkas');kaki(r.ok?'Data siswa ini belum ada di daftar sekolah.':'Kartu ini tidak bisa diperiksa. Tanyakan ke sekolah.')}
+  else{gambar(o,'ringkas');kaki(r.ok?'Data siswa ini belum ada di daftar sekolah.':r.kode==='DIGANTI'?r.pesan:'Kartu ini tidak bisa diperiksa. Tanyakan ke sekolah.')}
  }catch(e){if(no!==giliran)return;gambar(o,'ringkas');kaki('Data lengkap belum termuat. Periksa internet HP ini.',true)}
  finally{clearTimeout(t)}
 }
