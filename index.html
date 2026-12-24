@@ -41,7 +41,7 @@ footer button{margin-top:10px;min-height:46px;padding:0 22px;border:0;border-rad
 <script>
 // QR berisi NISN, NIS, kode kartu, nama. Data lengkap diambil dari Google Sheet sekolah hanya kalau kodenya cocok.
 // alamat dengan ?s=kode membuka kartu milik sekolah lain pemakai HADIR
-const LAIN=window.SKL&&SKL.lain?SKL:null,API=LAIN?LAIN.api:'https://script.google.com/macros/s/AKfycbwwOHHrwy-_VmGLtiMnDYDUUP_7xXBIO3WJ8yhVkfqo9dqrEvm4qQNc6WryBTZp8daR/exec',HADIR=LAIN?'':'https://script.google.com/macros/s/AKfycbzHIf1peqRAMlKpdjsBsYDO7jU90L5f-c2iuLUpwQ_SZ9cienruW_7E3a37JjPAnZJF/exec',SEKOLAH=LAIN?LAIN.nama:'SMP Negeri 3 Sepatan Timur',$=i=>document.getElementById(i);
+const LAIN=window.SKL&&SKL.lain?SKL:null,API=LAIN?LAIN.api:'https://script.google.com/macros/s/AKfycbzHIf1peqRAMlKpdjsBsYDO7jU90L5f-c2iuLUpwQ_SZ9cienruW_7E3a37JjPAnZJF/exec',SEKOLAH=LAIN?LAIN.nama:'SMP Negeri 3 Sepatan Timur',$=i=>document.getElementById(i);
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const urlFoto=u=>{const m=/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,})/.exec(u);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w400':u};
 const siluet=c=>{const f=el('div',null,'foto ksg'+(c||''));f.innerHTML='<svg viewBox="0 0 90 120" aria-hidden="true"><path d="M45 26a19 21 0 1 1 0 42 19 21 0 1 1 0-42zM8 120c0-30 14-44 37-44s37 14 37 44z" fill="#8FA1B5"/></svg>';return f};
@@ -75,8 +75,7 @@ async function tampil(){
  gambar(o,'muat');kaki('');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{
-  const cari=async u=>(await fetch(u,{method:'POST',body:JSON.stringify({aksi:'kartu',nisn,kode}),signal:c.signal})).json();let r=await cari(API);
-  if(r.ok&&!r.siswa&&HADIR)r=await cari(HADIR); // siswa yang baru didaftarkan di HADIR
+  const cari=async u=>(await fetch(u,{method:'POST',body:JSON.stringify({aksi:'kartu',nisn,kode}),signal:c.signal})).json();const r=await cari(API);
   if(no!==giliran)return;
   if(r.ok&&r.siswa){gambar({...r.siswa,nama:rapi(r.siswa.nama)},'lengkap');kaki(IDENTITAS)}
   else{gambar(o,'ringkas');kaki(r.ok?'Data siswa ini belum ada di daftar sekolah.':'Kartu ini tidak bisa diperiksa. Tanyakan ke sekolah.')}
