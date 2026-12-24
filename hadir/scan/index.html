@@ -44,6 +44,7 @@ input,select{width:100%;min-height:50px;border:2px solid #8496AC;border-radius:1
 @keyframes muncul{from{transform:scale(.85);opacity:0}}
 @media(prefers-reduced-motion:reduce){.kartu{animation:none}}
 .kartu::before{content:"";position:absolute;inset:12px;background:url(../../logo.webp) center/contain no-repeat;opacity:.16}
+.lain .kartu::before{display:none}
 .kartu>*{position:relative}
 .kartu .foto{width:108px;height:144px;object-fit:cover;object-position:top;border-radius:12px;border:3px solid #0F3A6B;background:#D71920;display:block;margin:0 auto 10px}
 .kartu h3{font-size:25px;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
@@ -90,7 +91,7 @@ dl #angka{font-size:122px}
 </section>
 
 <section class="layar" id="L-scan">
- <div class="kop"><div><h1>HADIR</h1><small>SMP Negeri 3 Sepatan Timur</small></div><div class="jam"><span id="jam"></span><small id="tgl"></small></div></div>
+ <div class="kop"><div><h1>HADIR</h1><small id="nmSek"></small></div><div class="jam"><span id="jam"></span><small id="tgl"></small></div></div>
  <div id="pita" role="status"></div>
  <div id="kamera"><video id="v" playsinline muted autoplay></video><div id="bidik"></div><div id="arah">Arahkan kamera ke QR kartu</div>
   <div id="kamErr"><p id="kamPesan"></p><button class="b2" id="kamUlang">Coba lagi</button></div></div>
@@ -99,11 +100,12 @@ dl #angka{font-size:122px}
 
 <div id="pop" role="alertdialog" aria-labelledby="pJudul"><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan selanjutnya</button></div>
 
+<script src="../sekolah.js"></script>
 <script>
-const API='https://script.google.com/macros/s/AKfycbzHIf1peqRAMlKpdjsBsYDO7jU90L5f-c2iuLUpwQ_SZ9cienruW_7E3a37JjPAnZJF/exec';
+const SKL=window.SKL||{},API=SKL.api||'',ruang=SKL.lain||'';
 const $=i=>document.getElementById(i),TZ='Asia/Jakarta';
-const simpan=(k,v)=>{try{localStorage.setItem('scan.'+k,JSON.stringify(v))}catch(e){}};
-const ambil=(k,d)=>{try{const v=JSON.parse(localStorage.getItem('scan.'+k));return v===null?d:v}catch(e){return d}};
+const simpan=(k,v)=>{try{localStorage.setItem('scan.'+ruang+k,JSON.stringify(v))}catch(e){}};
+const ambil=(k,d)=>{try{const v=JSON.parse(localStorage.getItem('scan.'+ruang+k));return v===null?d:v}catch(e){return d}};
 let kunci=ambil('kunci',''),data=ambil('data',null),antre=ambil('antre',[]),hariIni=ambil('hari',{tgl:'',scan:{}}),selisih=ambil('selisih',0);
 let layar='',putus=false;
 const kini=()=>Date.now()+selisih;
@@ -151,7 +153,7 @@ async function segarkan(){
 }
 // ===== foto kecil: diambil sekali, lalu disimpan di HP ini supaya tetap tampil saat internet putus =====
 const foto=new Map();let ambilFoto=false;
-const gudang=(mode,aksi)=>new Promise((ok,g)=>{const r=indexedDB.open('scanFoto',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto');r.onerror=()=>g(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('foto',mode),q=aksi(t.objectStore('foto'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();g(t.error)}}});
+const gudang=(mode,aksi)=>new Promise((ok,g)=>{const r=indexedDB.open('scanFoto'+ruang,1);r.onupgradeneeded=()=>r.result.createObjectStore('foto');r.onerror=()=>g(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('foto',mode),q=aksi(t.objectStore('foto'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();g(t.error)}}});
 const fotoSiap=(async()=>{try{const k=await gudang('readonly',t=>t.getAllKeys()),v=await gudang('readonly',t=>t.getAll());k.forEach((n,i)=>foto.set(n,v[i]))}catch(e){}})();
 async function muatFoto(){
  if(ambilFoto||!data)return;ambilFoto=true;
@@ -228,7 +230,7 @@ function tampil(h,o,jam,id){
  p.style.setProperty('--w',g[1]);p.style.setProperty('--t',g[2]);$('pJudul').textContent=g[0];$('pJudul').className=g[0].length>13?'pj':'';
  $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam+(data&&jam?menit(jam)>data.terlambat?' (terlambat)':' (tepat waktu)':''),Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN belum ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
  k.replaceChildren(ANGKA);
- if(!o.nisn)k.append(el('h3','Kartu tidak dikenali'),el('p','Pakai kartu pelajar SMP Negeri 3 Sepatan Timur'));
+ if(!o.nisn)k.append(el('h3','Kartu tidak dikenali'),el('p','Pakai kartu pelajar '+(SKL.nama||'sekolah')));
  if(o.nisn){
   const ada=h!=='TidakTerdaftar',kosong=()=>{const f=el('div');f.className='foto ksg';f.innerHTML='<svg viewBox="0 0 90 120" aria-hidden="true"><path d="M45 26a19 21 0 1 1 0 42 19 21 0 1 1 0-42zM8 120c0-30 14-44 37-44s37 14 37 44z" fill="#8FA1B5"/></svg>';return f};
   const gbr=o.foto?urlFoto(o.foto):(foto.get(o.nisn)||{}).d;
@@ -302,7 +304,8 @@ document.addEventListener('visibilitychange',()=>{if(layar!=='scan')return;if(do
 const form=(f,pesan,fn)=>$(f).onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.b1');$(pesan).textContent='';b.disabled=true;try{await fn()}catch(x){$(pesan).textContent=x.message;}b.disabled=false};
 form('fDaftar','eDaftar',async()=>{const j=await minta('daftar',{nama:$('namaHp').value,kode:$('kodeHp').value});kunci=j.kunci;simpan('kunci',kunci);$('kodeHp').value='';buka('scan');segarkan().then(kirim)});
 // ===== mulai =====
-$('keHasil').onclick=()=>{location.href='../#absensi'};
+$('keHasil').onclick=()=>{location.href='../'+location.search+'#absensi'};
+$('nmSek').textContent=SKL.nama||'';document.body.classList.toggle('lain',!!ruang);
 function detak(){const t=kini();$('jam').textContent=jamKe(t);$('tgl').textContent=new Date(t).toLocaleDateString('id-ID',{timeZone:TZ,weekday:'short',day:'numeric',month:'short'})}
 detak();setInterval(()=>{detak();if(!$('pop').classList.contains('on'))pita()},5000);
 setInterval(kirim,15000);setInterval(()=>{if(kunci&&layar==='scan')segarkan()},600000);
