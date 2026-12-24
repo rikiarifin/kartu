@@ -2861,6 +2861,7 @@ function pasDg(t,lim){
 function render(){
  clearTimeout(renderNanti.t);
  pakaiTema();sinkronBc();
+ if(window.tplRender&&tplRender())return; // template lain digambar template.js; di bawah ini bawaan pabrik
  const d={};
  ['pemda','sekolah','alamatSek','kota','singkat','terbit','kepsek','nip','judulDepan','judulBelakang'].forEach(k=>d[k]=$(k).value);
  d.kepsek=rapiKepsek(d.kepsek);d.terbit=rapiTempatTgl(d.terbit);
@@ -3545,14 +3546,15 @@ window.HADIR={
  async pasangSekolah(o){let a={};try{a=JSON.parse(o.atur||'{}')}catch(e){}
   TULIS.forEach(k=>{if(a[k]!=null)$(k).value=a[k]});CENTANG.forEach(k=>{if(a[k]!=null)$(k).checked=a[k]});
   logo.sek=o.logoSek||'';logo.kab=o.logoKab||'';barcode=barcodeAsli=o.ttd||'';barcodeRasio=a.barcodeRasio||1;statusLogo();statusBarcode();await siapLogo()},
- mode(sekolah){document.body.classList.toggle('sekolah',sekolah);if(sekolah){HADIR.siswa([{nisn:'0120000010',nis:'242510',nama:'Siswa Contoh',ttl:'Tangerang, 1 Januari 2014',agama:'Islam',jk:'Laki-laki',alamat:'Kp. Contoh RT 01/02 Desa Contoh, Kec. Sepatan Timur',kode:'000000000000'}]);HADIR.susun({mode:'pasang',jarak:'mudah'})}},
+ mode(sekolah){if(HADIR.tutupTemplate)HADIR.tutupTemplate();document.body.classList.toggle('sekolah',sekolah);if(sekolah){HADIR.siswa([{nisn:'0120000010',nis:'242510',nama:'Siswa Contoh',ttl:'Tangerang, 1 Januari 2014',agama:'Islam',jk:'Laki-laki',alamat:'Kp. Contoh RT 01/02 Desa Contoh, Kec. Sepatan Timur',kode:'000000000000'}]);HADIR.susun({mode:'pasang',jarak:'mudah'})}},
  async excel(f){const r=await bacaExcel(f);for(const s of r.data){s.cetak=await fotoCetak(s.foto);s.kecil=await fotoKecil(s.foto);delete s.foto}return r},
  async foto(f,hapus){const r=await prosesFoto(f,hapus);return{cetak:await fotoCetak(r.url),kecil:await fotoKecil(r.url),aman:r.aman}},
  sidik:t=>sha256(t)
 };
-window.ukur=()=>{if(parent!==window)parent.postMessage({hadir:'tinggi',t:document.querySelector('.app').offsetHeight+8},location.origin)};
+window.ukur=()=>{if(parent!==window)parent.postMessage({hadir:'tinggi',t:document.querySelector(document.body.classList.contains('template')?'#tp':'.app').offsetHeight+8},location.origin)};
 new ResizeObserver(ukur).observe(document.querySelector('.app'));
 document.fonts.ready.then(()=>{if(parent!==window)parent.postMessage({hadir:'siap'},location.origin)});
 </script>
+<script src="template.js"></script>
 </body>
 </html>
