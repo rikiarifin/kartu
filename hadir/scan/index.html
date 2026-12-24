@@ -67,6 +67,7 @@ dl #angka{font-size:122px}
 @media(prefers-reduced-motion:reduce){@keyframes timbul{0%,90%,100%{opacity:0}20%,65%{opacity:.26}}}
 @media(max-height:740px){#pop{gap:10px;padding:12px 20px}#pop h2{font-size:34px}.kartu{padding:12px 20px 6px}.kartu .foto{width:84px;height:112px;margin-bottom:6px}.kartu .kls{margin-top:5px;padding:3px 14px;font-size:18px}.kartu dl{margin-top:8px}.kartu .br{min-height:32px;padding:3px 0;font-size:16px}dl #angka{font-size:96px}#pop button{min-height:50px;margin-top:0}}
 @media(max-height:600px){#pop{gap:7px;padding:8px 20px}#pop h2{font-size:28px}#pop .ket{font-size:17px}.kartu .foto{width:75px;height:100px}}
+#pAtur{display:none}#pop.atur{padding:0;overflow:hidden}#pop.atur>*{display:none}#pop.atur>#pAtur{display:block;position:absolute;inset:0}#pop #pAtur button{margin:0;max-width:none;min-height:0}
 #pin{letter-spacing:.5em;text-align:center;font-size:24px}
 #cHasil{display:flex;flex-direction:column;gap:8px}#cHasil button{display:flex;align-items:center;gap:14px;min-height:76px;text-align:left;background:#E6EDF6;color:#12263F;padding:8px 14px;width:100%}#cHasil img,#cHasil i{width:45px;height:60px;border-radius:8px;object-fit:cover;object-position:top;background:#C6D2E0;flex:none}#cHasil b{display:block;overflow-wrap:anywhere}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -108,9 +109,10 @@ dl #angka{font-size:122px}
  </div>
 </section>
 
-<div id="pop" role="alertdialog" aria-labelledby="pJudul"><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan selanjutnya</button></div>
+<div id="pop" role="alertdialog" aria-labelledby="pJudul"><div id="pAtur"></div><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan selanjutnya</button></div>
 
 <script src="../sekolah.js"></script>
+<script src="../tampil.js"></script>
 <script>
 const SKL=window.SKL||{},API=SKL.api||'',ruang=SKL.lain||'';
 const $=i=>document.getElementById(i),TZ='Asia/Jakarta';
@@ -152,7 +154,7 @@ function scanHari(){const t=tglKe(kini());if(hariIni.tgl!==t){hariIni={tgl:t,sca
 // ===== data & antrean =====
 async function segarkan(){
  try{
-  const j=await minta('data',{kunci});
+  await fotoSiap;const j=await minta('data',{kunci,tv:T?T.v:''});simpanTampil(j.tampilan);
   data={siswa:j.siswa,libur:j.libur,terlambat:j.terlambat,tutup:j.tutup,hari:j.hari,pop:j.pop};simpan('data',data);
   peta=null;muatFoto();
   const s=j.tanggal===tglKe(kini())?{...j.scan}:{};
@@ -163,8 +165,13 @@ async function segarkan(){
 }
 // ===== foto kecil: diambil sekali, lalu disimpan di HP ini supaya tetap tampil saat internet putus =====
 const foto=new Map();let ambilFoto=false;
+// tampilan yang diatur sekolah; null = bawaan. Disimpan di HP bersama foto supaya tetap ada saat internet putus
+let T=null;
+const siapT=t=>{try{return t&&t.S&&window.TAMPIL?{v:t.v,S:TAMPIL.rapi(JSON.parse(t.S)),img:t.img||{}}:null}catch(e){return null}};
+function simpanTampil(t){if(!t)return;if(!t.v){if(T){T=null;gudang('readwrite',s=>s.delete('_tampil')).catch(()=>{})}return}if(!t.S)return;T=siapT(t);gudang('readwrite',s=>s.put({v:t.v,S:t.S,img:t.img},'_tampil')).catch(()=>{})}
+const BRS={nis:'NIS',nisn:'NISN',jk:'Jenis kelamin',ttl:'TTL'},SEMUA=['foto','kelas','nis','nisn','jk','ttl'];
 const gudang=(mode,aksi)=>new Promise((ok,g)=>{const r=indexedDB.open('scanFoto'+ruang,1);r.onupgradeneeded=()=>r.result.createObjectStore('foto');r.onerror=()=>g(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('foto',mode),q=aksi(t.objectStore('foto'));t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{d.close();g(t.error)}}});
-const fotoSiap=(async()=>{try{const k=await gudang('readonly',t=>t.getAllKeys()),v=await gudang('readonly',t=>t.getAll());k.forEach((n,i)=>foto.set(n,v[i]))}catch(e){}})();
+const fotoSiap=(async()=>{try{const k=await gudang('readonly',t=>t.getAllKeys()),v=await gudang('readonly',t=>t.getAll());k.forEach((n,i)=>foto.set(n,v[i]));T=siapT(foto.get('_tampil'));foto.delete('_tampil')}catch(e){}})();
 async function muatFoto(){
  if(ambilFoto||!data)return;ambilFoto=true;
  try{
@@ -180,7 +187,7 @@ async function muatFoto(){
  }catch(e){tolak(e)}
  ambilFoto=false;
 }
-function tolak(e){if(e.kode==='HP'){kunci='';simpan('kunci','');data=null;simpan('data',null);fotoSiap.then(()=>foto.clear());gudang('readwrite',t=>t.clear()).catch(()=>{});$('eDaftar').textContent=e.message;buka('daftar')}}
+function tolak(e){if(e.kode==='HP'){kunci='';simpan('kunci','');data=null;T=null;simpan('data',null);fotoSiap.then(()=>foto.clear());gudang('readwrite',t=>t.clear()).catch(()=>{});$('eDaftar').textContent=e.message;buka('daftar')}}
 let mengirim=false;
 async function kirim(){
  if(mengirim||!antre.length||!kunci)return;
@@ -242,19 +249,25 @@ const urlFoto=u=>{const m=/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail
 const ANGKA=el('div');ANGKA.id='angka';ANGKA.setAttribute('aria-hidden','true');
 function tampil(h,o,jam,id){
  const g=GAYA[h]||GAYA.BukanKartu,p=$('pop'),k=$('pKartu');popId=id||'';
- p.style.setProperty('--w',g[1]);p.style.setProperty('--t',g[2]);$('pJudul').textContent=g[0];$('pJudul').className=g[0].length>13?'pj':'';
+ p.style.setProperty('--w',g[1]);p.style.setProperty('--t',g[2]);const jd=T&&(h==='Hadir'?T.S.tepat:h==='Terlambat'?T.S.telat:'')||g[0];$('pJudul').textContent=jd;$('pJudul').className=jd.length>13?'pj':'';
  $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam+(data&&jam?menit(jam)>data.terlambat?' (terlambat)':' (tepat waktu)':''),Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN belum ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',KartuLama:'Sudah diganti kartu baru. Lapor ke Guru BK',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
+ ANGKA.style.cssText='';p.classList.remove('atur');
+ if(T&&T.S.sus==='atur')try{
+  p.classList.add('on','atur');const ket=$('pKet').textContent;
+  lukisAtur=()=>TAMPIL.gambar($('pAtur'),T.S,T.img,{judul:jd,ket,w:g[1],t:g[2],ikon:h==='Hadir'?'benar':['Terlambat','Sudah','Libur','WaktuSalah'].includes(h)?'jam':'salah'},{...o,nama:rapi(o.nama),foto:o.foto?urlFoto(o.foto):(foto.get(o.nisn)||{}).d},{angka:ANGKA,tutup:tutupPop});
+  lukisAtur();return selesaiTampil(h);
+ }catch(e){ANGKA.style.cssText='';p.classList.remove('atur')}
  k.replaceChildren(ANGKA);
  if(!o.nisn)k.append(el('h3','Kartu tidak dikenali'),el('p','Pakai kartu pelajar '+(SKL.nama||'sekolah')));
  if(o.nisn){
   const ada=h!=='TidakTerdaftar',kosong=()=>{const f=el('div');f.className='foto ksg';f.innerHTML='<svg viewBox="0 0 90 120" aria-hidden="true"><path d="M45 26a19 21 0 1 1 0 42 19 21 0 1 1 0-42zM8 120c0-30 14-44 37-44s37 14 37 44z" fill="#8FA1B5"/></svg>';return f};
-  const gbr=o.foto?urlFoto(o.foto):(foto.get(o.nisn)||{}).d;
-  if(gbr){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.replaceWith(kosong());i.referrerPolicy='no-referrer';i.src=gbr;k.append(i)}else if(ada)k.append(kosong());
+  const isi=T?T.S.p:SEMUA,tf=isi.includes('foto'),gbr=!tf?'':o.foto?urlFoto(o.foto):(foto.get(o.nisn)||{}).d;
+  if(gbr){const i=new Image();i.alt='Foto siswa';i.className='foto';i.onerror=()=>i.replaceWith(kosong());i.referrerPolicy='no-referrer';i.src=gbr;k.append(i)}else if(ada&&tf)k.append(kosong());
   k.append(el('h3',rapi(o.nama)||'Siswa'));
-  if(o.kelas){const c=el('div','Kelas '+o.kelas.replace(/^kelas\s*/i,''));c.className='kls';k.append(c)}
+  if(!isi.includes('kelas'));else if(o.kelas){const c=el('div','Kelas '+o.kelas.replace(/^kelas\s*/i,''));c.className='kls';k.append(c)}
   else k.append(el('p',ada?'Kelas belum diisi':'Absen tidak dicatat. Lapor ke Guru BK'));
   const d=el('dl');d.append(ANGKA);
-  [['NIS',o.nis],['NISN',o.nisn],['Jenis kelamin',o.jk],['TTL',o.ttl]].forEach(([a,b])=>{if(!b&&!ada)return;
+  isi.filter(i=>BRS[i]).map(i=>[BRS[i],o[i]]).forEach(([a,b])=>{if(!b&&!ada)return;
    const w=el('div'),dd=el('dd');w.className='br';
    // TTL: kalau tidak muat satu baris, tempat di atas dan tanggal di bawah
    const m=a==='TTL'&&/^(.*,)\s*([^,]+)$/.exec(b);
@@ -265,6 +278,11 @@ function tampil(h,o,jam,id){
  p.classList.add('on');
  // nama panjang: huruf mengecil sampai muat 2 baris, paling kecil 18
  const j=k.querySelector('h3');for(let u=25;u>=18;u--){j.style.fontSize=u+'px';if(j.offsetHeight<=u*1.2*2+2)break}
+ selesaiTampil(h);
+}
+let lukisAtur=null;
+addEventListener('resize',()=>{const c=$('pop').classList;if(lukisAtur&&c.contains('on')&&c.contains('atur'))lukisAtur()});
+function selesaiTampil(h){
  bunyi(h==='Hadir'?[880]:h==='Terlambat'?[660,660]:[300]);
  if(navigator.vibrate)navigator.vibrate(h==='Hadir'?80:[80,60,80]);
  popMulai=Date.now();hitungMundur(Math.min(30,Math.max(2,+(data&&data.pop)||10)));
