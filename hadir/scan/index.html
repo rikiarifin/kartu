@@ -68,6 +68,7 @@ dl #angka{font-size:122px}
 @media(max-height:740px){#pop{gap:10px;padding:12px 20px}#pop h2{font-size:34px}.kartu{padding:12px 20px 6px}.kartu .foto{width:84px;height:112px;margin-bottom:6px}.kartu .kls{margin-top:5px;padding:3px 14px;font-size:18px}.kartu dl{margin-top:8px}.kartu .br{min-height:32px;padding:3px 0;font-size:16px}dl #angka{font-size:96px}#pop button{min-height:50px;margin-top:0}}
 @media(max-height:600px){#pop{gap:7px;padding:8px 20px}#pop h2{font-size:28px}#pop .ket{font-size:17px}.kartu .foto{width:75px;height:100px}}
 #pin{letter-spacing:.5em;text-align:center;font-size:24px}
+#cHasil{display:flex;flex-direction:column;gap:8px}#cHasil button{display:flex;align-items:center;gap:14px;min-height:76px;text-align:left;background:#E6EDF6;color:#12263F;padding:8px 14px;width:100%}#cHasil img,#cHasil i{width:45px;height:60px;border-radius:8px;object-fit:cover;object-position:top;background:#C6D2E0;flex:none}#cHasil b{display:block;overflow-wrap:anywhere}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
 .tiga div{border-radius:12px;padding:10px 4px;font-weight:700;font-size:14px}.tiga b{display:block;font-size:28px;line-height:1.2}
@@ -95,7 +96,16 @@ dl #angka{font-size:122px}
  <div id="pita" role="status"></div>
  <div id="kamera"><video id="v" playsinline muted autoplay></video><div id="bidik"></div><div id="arah">Arahkan kamera ke QR kartu</div>
   <div id="kamErr"><p id="kamPesan"></p><button class="b2" id="kamUlang">Coba lagi</button></div></div>
- <div class="bawah"><p>Sudah scan hari ini <b id="jumlah">0 siswa</b></p><button class="b2" id="ganti">Ganti kamera</button><button class="b1" id="keHasil">Buka HADIR</button></div>
+ <div class="bawah"><p>Sudah scan hari ini <b id="jumlah">0 siswa</b></p><button class="b2" id="ganti">Ganti kamera</button><button class="b1" id="keHasil">Buka HADIR</button><button class="b2" id="tanpa" style="grid-column:1/-1">Siswa tidak bawa kartu</button></div>
+</section>
+
+<section class="layar putih" id="L-cari">
+ <div class="kop"><div><h1>Tidak bawa kartu</h1><small>Cari namanya, cocokkan wajah dengan foto</small></div></div>
+ <div class="isi">
+  <label>Nama atau NIS<input id="cNama" type="search" autocomplete="off" placeholder="Ketik paling sedikit 3 huruf"></label>
+  <div id="cHasil" aria-live="polite"></div>
+  <button class="b2" id="cKembali">Kembali ke kamera</button>
+ </div>
 </section>
 
 <div id="pop" role="alertdialog" aria-labelledby="pJudul"><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan selanjutnya</button></div>
@@ -193,7 +203,7 @@ async function kirim(){
 // ===== membaca QR =====
 function bacaQr(t){
  t=String(t).trim();let m;
- if((m=/#(\d{8,12})~([^~]*)~(?:[0-9a-f]{12}~)?(.+)$/.exec(t))){const d=x=>{try{return decodeURIComponent(x.replace(/\+/g,' ')).trim().slice(0,90)}catch(e){return''}};return{nisn:m[1],nis:d(m[2]),nama:d(m[3])}}
+ if((m=/#(\d{8,12})~([^~]*)~(?:([0-9a-f]{12})~)?(.+)$/.exec(t))){const d=x=>{try{return decodeURIComponent(x.replace(/\+/g,' ')).trim().slice(0,90)}catch(e){return''}};return{nisn:m[1],nis:d(m[2]),kode:m[3]||'',nama:d(m[4])}}
  if((m=/NISN:\s*(\d{8,12})/i.exec(t)))return{nisn:m[1],nis:(/NIS:\s*(\S+)/.exec(t.replace(/NISN:.*/i,''))||[])[1]||'',nama:((/Nama:\s*(.+)/i.exec(t)||[])[1]||'').trim()};
  return/^\d{10}$/.test(t)?{nisn:t,nis:'',nama:''}:null;
 }
@@ -209,26 +219,31 @@ function terbaca(t){
  terakhir=t;
  const q=bacaQr(t);
  if(!q)return tampil('BukanKartu',{});
- const s=cariSiswa(q.nisn),o={...q,...(s||{})},j=kini(),jam=jamKe(j),m=menit(jam),tg=tglKe(j),scan=scanHari();
+ proses(q,false);
+}
+// manual = dipilih petugas dari daftar nama karena kartunya tidak dibawa
+function proses(q,manual){
+ const w=Date.now(),s=cariSiswa(q.nisn),o={...q,...(s||{})},j=kini(),jam=jamKe(j),m=menit(jam),tg=tglKe(j),scan=scanHari();
  const hari=new Date(tg+'T12:00:00Z').getUTCDay()||7;
  if(data&&data.siswa.length&&!s)return tampil('TidakTerdaftar',o);
+ if(s&&s.k&&!manual&&q.kode!==s.k)return tampil('KartuLama',o);
  if(scan[q.nisn])return tampil('Sudah',o,scan[q.nisn]);
  if(data&&(data.libur.includes(tg)||!data.hari.includes(hari)))return tampil('Libur',o);
  if(data&&m>=data.tutup)return tampil('Tutup',o);
  const id=w.toString(36)+Math.random().toString(36).slice(2,7);
- antre.push({id,nisn:q.nisn,nis:o.nis,nama:o.nama,waktu:w});simpan('antre',antre);
+ antre.push({id,nisn:q.nisn,nis:o.nis,nama:o.nama,waktu:w,kode:q.kode||'',...(manual?{manual:true}:{})});simpan('antre',antre);
  scan[q.nisn]=jam;simpan('hari',hariIni);
  tampil(data&&m>data.terlambat?'Terlambat':'Hadir',o,jam,id);
  pita();kirim();
 }
-const GAYA={Hadir:['HADIR TEPAT WAKTU','#176B3A','#fff'],Terlambat:['HADIR TERLAMBAT','#F2C230','#12263F'],Sudah:['SUDAH ABSEN','#3F4E61','#fff'],Tutup:['SCAN DITUTUP','#B3202E','#fff'],Libur:['HARI LIBUR','#3F4E61','#fff'],TidakTerdaftar:['DATA TIDAK ADA','#B3202E','#fff'],BukanKartu:['BUKAN KARTU PELAJAR','#B3202E','#fff'],WaktuSalah:['JAM HP SALAH','#B3202E','#fff']};
+const GAYA={Hadir:['HADIR TEPAT WAKTU','#176B3A','#fff'],Terlambat:['HADIR TERLAMBAT','#F2C230','#12263F'],Sudah:['SUDAH ABSEN','#3F4E61','#fff'],Tutup:['SCAN DITUTUP','#B3202E','#fff'],Libur:['HARI LIBUR','#3F4E61','#fff'],TidakTerdaftar:['DATA TIDAK ADA','#B3202E','#fff'],BukanKartu:['BUKAN KARTU PELAJAR','#B3202E','#fff'],KartuLama:['KARTU TIDAK BERLAKU','#B3202E','#fff'],WaktuSalah:['JAM HP SALAH','#B3202E','#fff']};
 // link berbagi Google Drive diubah menjadi link gambar
 const urlFoto=u=>{const m=/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,})/.exec(u);return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w400':u};
 const ANGKA=el('div');ANGKA.id='angka';ANGKA.setAttribute('aria-hidden','true');
 function tampil(h,o,jam,id){
  const g=GAYA[h]||GAYA.BukanKartu,p=$('pop'),k=$('pKartu');popId=id||'';
  p.style.setProperty('--w',g[1]);p.style.setProperty('--t',g[2]);$('pJudul').textContent=g[0];$('pJudul').className=g[0].length>13?'pj':'';
- $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam+(data&&jam?menit(jam)>data.terlambat?' (terlambat)':' (tepat waktu)':''),Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN belum ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
+ $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam+(data&&jam?menit(jam)>data.terlambat?' (terlambat)':' (tepat waktu)':''),Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN belum ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',KartuLama:'Sudah diganti kartu baru. Lapor ke Guru BK',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
  k.replaceChildren(ANGKA);
  if(!o.nisn)k.append(el('h3','Kartu tidak dikenali'),el('p','Pakai kartu pelajar '+(SKL.nama||'sekolah')));
  if(o.nisn){
@@ -303,6 +318,21 @@ document.addEventListener('visibilitychange',()=>{if(layar!=='scan')return;if(do
 // ===== formulir =====
 const form=(f,pesan,fn)=>$(f).onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.b1');$(pesan).textContent='';b.disabled=true;try{await fn()}catch(x){$(pesan).textContent=x.message;}b.disabled=false};
 form('fDaftar','eDaftar',async()=>{const j=await minta('daftar',{nama:$('namaHp').value,kode:$('kodeHp').value});kunci=j.kunci;simpan('kunci',kunci);$('kodeHp').value='';buka('scan');segarkan().then(kirim)});
+// ===== siswa tidak bawa kartu =====
+function cariNama(){
+ const c=$('cNama').value.trim().toLowerCase(),h=$('cHasil');h.replaceChildren();if(c.length<3)return;
+ const d=(data?data.siswa:[]).filter(s=>s.nama.toLowerCase().includes(c)||s.nis===c);
+ d.slice(0,20).forEach(s=>{
+  const b=el('button'),f=foto.get(s.nisn),t=el('span');b.type='button';
+  if(f){const i=new Image();i.alt='';i.src=f.d;b.append(i)}else b.append(el('i'));
+  t.append(el('b',rapi(s.nama)),'Kelas '+s.kelas+', NIS '+(s.nis||'-'));b.append(t);
+  b.onclick=()=>{if(!confirm('Catat '+rapi(s.nama)+', kelas '+s.kelas+', tanpa kartu?'))return;terakhir='';buka('scan');proses({nisn:s.nisn,nis:s.nis,nama:s.nama},true)};
+  h.append(b)});
+ if(!d.length)h.append(el('p','Tidak ada nama yang cocok.'));else if(d.length>20)h.append(el('p','Masih ada '+(d.length-20)+' nama lain. Ketik lebih lengkap.'));
+}
+$('cNama').oninput=cariNama;
+$('tanpa').onclick=()=>{$('cNama').value='';cariNama();buka('cari');$('cNama').focus()};
+$('cKembali').onclick=()=>buka('scan');
 // ===== mulai =====
 $('keHasil').onclick=()=>{location.href='../'+location.search+'#absensi'};
 $('nmSek').textContent=SKL.nama||'';document.body.classList.toggle('lain',!!ruang);
