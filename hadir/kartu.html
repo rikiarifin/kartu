@@ -132,7 +132,7 @@ body.sekolah #preview{flex:1 1 300px}
 #preview{overflow:hidden}.sheet{box-shadow:0 2px 10px rgba(18,38,63,.18);margin:4px 4px 16px}
 @media print{body{background:#fff}.sheet{box-shadow:none;margin:0}body.sekolah .panel{display:none}}
 </style>
-<style id="halaman"></style>
+<style id="halaman"></style><style id="geser"></style>
 </head>
 <body>
 <div class="app">
@@ -2887,13 +2887,13 @@ function render(){
  let h='';
  for(let i=0;i<data.length;i+=L.per)
   {
-   const grup=data.slice(i,i+L.per),lembar=(isiLembar,ket)=>`<div class="sheet s-${mode}${mudah?' longgar':''} m-${$('garis').value}" style="gap:${L.gap};width:${L.w}mm;height:${L.h-.5}mm;grid-template-columns:repeat(${L.kol},${L.lebar}mm)${mudah?`;grid-template-rows:repeat(${Math.round(L.per/L.kol)},${{belakang:54,depan:85.6,bolak:85.6,pasang:85.6,kolom:184.1}[mode]}mm)`:''}">${isiLembar}${pinggir}${ket}</div>`,
+   const grup=data.slice(i,i+L.per),lembar=(isiLembar,ket,sisi='')=>`<div class="sheet${sisi} s-${mode}${mudah?' longgar':''} m-${$('garis').value}" style="gap:${L.gap};width:${L.w}mm;height:${L.h-.5}mm;grid-template-columns:repeat(${L.kol},${L.lebar}mm)${mudah?`;grid-template-rows:repeat(${Math.round(L.per/L.kol)},${{belakang:54,depan:85.6,bolak:85.6,pasang:85.6,kolom:184.1}[mode]}mm)`:''}">${isiLembar}${pinggir}${ket}</div>`,
     nama=t=>`<b class="kl">${t}</b>`,no=i/L.per+1;
    h+=lembar(grup.map(buat).join(''),bolak?nama(`Lembar ${no} DEPAN`):'');
    if(bolak){ // tiap baris dibalik kiri-kanan; baris yang tidak penuh diganjal sel kosong di kiri
     let q='';
     for(let r=0;r<grup.length;r+=L.kol){const x=grup.slice(r,r+L.kol);while(x.length<L.kol)x.push(null);q+=x.reverse().map(v=>`<div class="cell">${v?putar(v):''}</div>`).join('')}
-    h+=lembar(q,nama(`Lembar ${no} BELAKANG`));
+    h+=lembar(q,nama(`Lembar ${no} BELAKANG`),' sisi-b');
    }
   }
  $('halaman').textContent=`@page{size:${L.w}mm ${L.h}mm;margin:0}`;
@@ -3535,6 +3535,8 @@ window.HADIR={
  siswa(d){KODE={};d.forEach(x=>KODE[x.nisn]=x.kode);siswa=d.length?d.map(x=>({...baru(),...x,foto:x.gambar||''})):[baru()];aktif=0;$('cakup').value='semua';buangBlobLama();daftar();render()},
  susun(o){Object.entries(o).forEach(([k,v])=>$(k)[typeof v==='boolean'?'checked':'value']=v);render();return $('info').textContent},
  info:()=>$('info').textContent,
+ // koreksi printer: hanya sisi belakang susunan bolak-balik yang digeser (mm)
+ geser(g){$('geser').textContent=g&&(g.x||g.y)?`.sheet.sisi-b>*{translate:${+g.x}mm ${+g.y}mm}`:''},
  alamat(u){if(u)$('qrAlamat').value=u},
  // sekolah lain mulai dari isian dan logo kosong, supaya tidak memakai identitas sekolah ini
  bersih(){const k='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';BAWAAN.depan=BAWAAN.kab=BAWAAN.sek=k;['pemda','sekolah','alamatSek','kota','singkat','terbit','kepsek','nip'].forEach(x=>$(x).value='');['pemda','sekolah','alamatSek','kota','singkat'].forEach(x=>$(x).placeholder='Belum diisi')},

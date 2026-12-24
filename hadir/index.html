@@ -324,7 +324,7 @@ function unggahFoto(){
 }
 
 // ===== Kartu: digambar oleh kartu.html =====
-let siapMesin;const M=$('#mesin');
+let siapMesin;const M=$('#mesin');let geserCetak={};try{geserCetak=JSON.parse(localStorage.getItem('hadir.geser'))||{}}catch(e){}
 const mesinSiap=new Promise(ok=>siapMesin=ok);
 onmessage=e=>{if(e.origin!==location.origin||e.source!==M.contentWindow)return;if(e.data.hadir==='siap')siapMesin();if(e.data.hadir==='tinggi'&&!M.hidden)M.style.height=e.data.t+'px'};
 async function mesin(){for(let i=0;i<300&&!(M.contentWindow.HADIR||{}).pasangTemplate;i++)await Promise.race([mesinSiap,new Promise(r=>setTimeout(r,100))]);const H=M.contentWindow.HADIR;if(!H||!H.pasangTemplate)throw Error('Pembuat kartu belum termuat. Muat ulang halaman.');return H}
@@ -341,13 +341,14 @@ async function halKartu(){
  $('main').innerHTML=`<section class="ats"><div><div class="ab">Data dan foto diambil langsung dari menu Siswa</div><h1>Cetak kartu</h1></div></section><div class="kt"><section>
  ${cetakIni?`<div class="pl"><b>${cetakIni.length} siswa pilihan</b><button class="b kc" id="bp">Per kelas</button></div>`:`${f('Kelas',pil('kelas',kk.length?kk:[''],setelanKelas))}${f('Siswa yang dicetak',pil('jenis',[['belum','Belum dicetak'],['semua','Semua siswa di kelas ini']],setelan.jenis))}`}
  ${f('Susunan',pil('mode',[['bolak','Bolak-balik, lembar cermin'],['depan','Kartu tegak saja'],['belakang','Kartu mendatar saja'],['pasang','Depan dan belakang berdampingan']],setelan.mode))}${f('Jarak potong',pil('jarak',[['mudah','Mudah dipotong'],['hemat','Hemat kertas']],setelan.jarak))}
- <div id="inf" class="ab" aria-live="polite"></div><div class="ak" style="justify-content:flex-start"><button class="b u" id="ct" disabled>Cetak</button><button class="b" id="un" disabled>Unduh PDF</button></div><button class="b kc" id="dfk">Unduh daftar kartu (Excel)</button>
+ <div id="inf" class="ab" aria-live="polite"></div><div class="ak" style="justify-content:flex-start"><button class="b u" id="ct" disabled>Cetak</button><button class="b" id="un" disabled>Unduh PDF</button></div><button class="b kc" id="ujk">Depan-belakang tidak pas?</button><button class="b kc" id="dfk">Unduh daftar kartu (Excel)</button>
  ${atur?'<button class="b kc" id="tdi" disabled>Tandai sudah dicetak</button><button class="b" id="sk">Ubah logo, kop, dan tanda tangan</button>'+(bolehTemplat()?'<button class="b" id="tpl">Ganti template kartu</button>':''):''}<p>Saat mencetak: kertas A4, skala 100%, margin None, dan aktifkan Background graphics.</p></section><div id="tpt"></div></div>`;
  const ganti=()=>{setelanKelas=$('[name=kelas]')?.value??setelanKelas;setelan.jenis=$('[name=jenis]')?.value??setelan.jenis;muatKartu()};
  $$('[name=kelas],[name=jenis]').forEach(x=>x.onchange=ganti);
  $$('[name=mode],[name=jarak]').forEach(x=>x.onchange=async()=>{setelan[x.name]=x.value;const H=await mesin();if(kartuTampil.length)infoKartu(H.susun({mode:setelan.mode,jarak:setelan.jarak}))});
  if($('#bp'))$('#bp').onclick=()=>{cetakIni=null;halKartu()};
  $('#ct').onclick=async()=>{(await mesin()).cetak()};
+ $('#ujk').onclick=()=>kerja($('#ujk'),'Membuka...',async()=>{if(!window.UJICETAK)await muatSkrip('ujicetak.js?v=1');UJICETAK.buka(async g=>{geserCetak=g;(await mesin()).geser(g)})});
  $('#dfk').onclick=()=>kerja($('#dfk'),'Menyiapkan...',()=>{const u=[...siswa].sort((a,b)=>urut(a.kelas,b.kelas)||a.nama.localeCompare(b.nama,'id')),h=(d,k)=>[k,d.length,d.filter(s=>s.kartu==='Sudah').length,d.filter(s=>s.kartu!=='Sudah').length,d.filter(s=>!s.foto).length];
   return unduhExcel(`Daftar kartu ${hariIni()}.xlsx`,null,[['Ringkasan',[['Kelas','Jumlah siswa','Kartu sudah dicetak','Belum dicetak','Belum ada foto'],...kk.map(k=>h(u.filter(s=>s.kelas===k),k)),h(u,'Semua kelas')]],['Daftar kartu',[['No','NISN','NIS','Nama','Kelas','Foto','Kartu'],...u.map((s,i)=>[i+1,s.nisn,s.nis,s.nama,s.kelas,s.foto?'Ada':'Belum ada',s.kartu==='Sudah'?'Sudah dicetak':'Belum dicetak'])]]])});
  $('#un').onclick=()=>kerja($('#un'),'Membuat PDF...',async()=>{const H=await mesin();if(!await H.unduh(t=>$('#inf').textContent=t))throw Error($('#inf').textContent||'PDF belum jadi.')});
@@ -360,7 +361,7 @@ async function muatKartu(){
  parkir();tb(true);kartuTampil=[];t.style.minHeight='';$('#inf').textContent='';
  if(!n.length){t.innerHTML=`<div class="ks"><h2>${siswa.length?'Semua kartu kelas ini sudah dicetak':'Belum ada siswa'}</h2><p>${siswa.length?'Pilih "Semua siswa di kelas ini" untuk mencetak ulang.':'Isi dulu lewat menu Siswa.'}</p></div>`;return}
  t.innerHTML='<div class="ks" aria-busy="true"><h2>Menyiapkan kartu...</h2><progress></progress></div>';
- try{const H=await mesin();H.mode(false);await siapSekolah(H);const pb=(templat.pakai||'pabrik')==='pabrik';[['depan',pb?'Kartu tegak saja':'Sisi depan saja'],['belakang',pb?'Kartu mendatar saja':'Sisi belakang saja']].forEach(([v,x])=>{const o=$(`[name=mode] [value=${v}]`);if(o)o.textContent=x});const d=[];$('progress',t).max=n.length;
+ try{const H=await mesin();H.mode(false);if(H.geser)H.geser(geserCetak);await siapSekolah(H);const pb=(templat.pakai||'pabrik')==='pabrik';[['depan',pb?'Kartu tegak saja':'Sisi depan saja'],['belakang',pb?'Kartu mendatar saja':'Sisi belakang saja']].forEach(([v,x])=>{const o=$(`[name=mode] [value=${v}]`);if(o)o.textContent=x});const d=[];$('progress',t).max=n.length;
   for(let i=0;i<n.length;i+=12){d.push(...(await api('kartudata',{nisn:n.slice(i,i+12)})).siswa);if(no!==nomorKartu||!t.isConnected)return;$('progress',t).value=d.length}
   kartuTampil=d;t.innerHTML='';tampilM(t);H.siswa(d);infoKartu(H.susun({mode:setelan.mode,jarak:setelan.jarak}));tb(false)}
  catch(e){if(no===nomorKartu&&t.isConnected){t.innerHTML=`<div class="ks"><h2>Kartu belum bisa dibuat</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('button',t).onclick=muatKartu}}
@@ -461,11 +462,20 @@ function pakaiScan(st){const n={},h={};siswa.forEach(s=>{n[s.kelas]=(n[s.kelas]|
 const statusAbsen=s=>absen.peta.get(s.nisn)||{st:absen.lewat&&!absen.libur&&absen.pakai(s.kelas)&&!(s.terdaftar>absen.tanggal)?'Alpa':'Belum',jam:'',ket:''};
 function gambarAbsen(){
  if(!absen||!$('#ia'))return;const d=siswa.filter(s=>!lihat.kelas||s.kelas===lihat.kelas).map(s=>({s,a:statusAbsen(s)})),n=(...x)=>d.filter(q=>x.includes(q.a.st==='Tidak hadir'?'Alpa':q.a.st)).length,h=n('Hadir','Terlambat'),k=kelola('Absensi');
+ const kosong=k&&lihat.kelas&&!absen.libur?d.filter(q=>!absen.peta.has(q.s.nisn)&&!(q.s.terdaftar>absen.tanggal)).map(q=>q.s):[];
  const akhir=d.filter(q=>q.a.jam).sort((a,b)=>b.a.jam.localeCompare(a.a.jam)||(absen.baru.has(b.s.nisn)-absen.baru.has(a.s.nisn))).slice(0,8);
- $('#ia').innerHTML=`<div style="display:flex;flex-direction:column;gap:20px">${absen.libur?'<div class="pl"><b>Hari libur. Scan tidak dicatat.</b></div>':absen.lewat&&lihat.kelas&&!absen.pakai(lihat.kelas)?'<div class="pl"><b>Kurang dari seperempat kelas ini yang scan, jadi hari ini tidak masuk rekap dan tidak ada yang dihitung tanpa keterangan.</b></div>':''}<div class="rk"><div class="ut"><div><b>${h} dari ${d.length}</b>siswa ${esc(lihat.kelas)||'semua kelas'} sudah hadir</div><i><i style="width:${d.length?Math.round(h/d.length*100):0}%"></i></i></div><div class="S1"><b>${n('Hadir')}</b>Tepat waktu</div><div class="S2"><b>${n('Terlambat')}</b>Terlambat</div><div class="S3"><b>${n('Sakit','Izin')}</b>Sakit/izin</div><div class="S4"><b>${absen.lewat?n('Alpa'):n('Belum','Alpa')}</b>${absen.lewat?'Tanpa keterangan':'Belum absen'}</div></div>
+ $('#ia').innerHTML=`<div style="display:flex;flex-direction:column;gap:20px">${absen.libur?'<div class="pl"><b>Hari libur. Scan tidak dicatat.</b></div>':absen.lewat&&lihat.kelas&&!absen.pakai(lihat.kelas)?'<div class="pl"><b>Kurang dari seperempat kelas ini yang scan, jadi hari ini tidak masuk rekap dan tidak ada yang dihitung tanpa keterangan.</b></div>':''}<div class="rk"><div class="ut"><div><b>${h} dari ${d.length}</b>siswa ${esc(lihat.kelas)||'semua kelas'} sudah hadir</div><i><i style="width:${d.length?Math.round(h/d.length*100):0}%"></i></i></div><div class="S1"><b>${n('Hadir')}</b>Tepat waktu</div><div class="S2"><b>${n('Terlambat')}</b>Terlambat</div><div class="S3"><b>${n('Sakit','Izin')}</b>Sakit/izin</div><div class="S4"><b>${absen.lewat?n('Alpa'):n('Belum','Alpa')}</b>${absen.lewat?'Tanpa keterangan':'Belum absen'}</div></div>${kosong.length?`<div class="ak tak"><button class="b" id="sks">Tandai ${kosong.length} siswa hadir</button></div>`:''}
  <div class="ab2"><div class="ub">${d.map(({s,a})=>{const g=ISTILAH[a.st]||ISTILAH.Alpa;return`<button data-n="${esc(s.nisn)}" class="${g[1]}${absen.baru.has(s.nisn)?' baru':''}"${k?'':' disabled'}>${esc(s.nama)}<span>${a.jam&&(a.st==='Hadir'||a.st==='Terlambat')?esc(a.jam)+(a.st==='Terlambat'?' terlambat':''):g[0]}${lihat.kelas?'':'<br>'+esc(s.kelas)}</span></button>`}).join('')||'<p>Belum ada siswa.</p>'}</div>
  <aside class="bs"><h3 style="font-size:20px">Baru saja masuk</h3>${akhir.map(({s,a})=>`<div class="${absen.baru.has(s.nisn)?ISTILAH[a.st]?.[1]||'':''}">${gb(s)}<span><b>${esc(s.nama)}</b>${esc((ISTILAH[a.st]||ISTILAH.Alpa)[0])}</span><b>${esc(a.jam)}</b></div>`).join('')||'<p class="ab">Belum ada yang scan.</p>'}</aside></div></div>`;
- $$('#ia img[data-t]').forEach(x=>mata.observe(x));if(k)$('.ub').onclick=e=>{const b=e.target.closest('[data-n]');if(b)ubahAbsen(siswa.find(s=>s.nisn===b.dataset.n))};
+ if($('#sks'))$('#sks').onclick=()=>tandaiKelas(kosong);$$('#ia img[data-t]').forEach(x=>mata.observe(x));if(k)$('.ub').onclick=e=>{const b=e.target.closest('[data-n]');if(b)ubahAbsen(siswa.find(s=>s.nisn===b.dataset.n))};
+}
+// keadaan darurat: scan tidak bisa dipakai, satu kelas dicatat hadir sekaligus
+function tandaiKelas(daftar){
+ const t=lihat.tanggal,kl=lihat.kelas,d=jendela(`<h2>Tandai ${daftar.length} siswa hadir?</h2><p>Kelas ${esc(kl)}, ${esc(tglTeks(t))}. Pakai ini kalau scan tidak bisa dipakai.</p><p>Hanya siswa yang belum punya catatan yang ditandai hadir tepat waktu. Yang sudah scan, sakit, atau izin tidak berubah. Setelah itu, ketuk nama siswa yang tidak masuk untuk mengubahnya.</p><progress max="${daftar.length}" value="0" hidden></progress><div class="ak"><button type="button" class="b" data-tutup>Batal</button><button class="b u">Tandai hadir</button></div>`),b=$('.b.u',d);
+ $('form',d).onsubmit=async e=>{e.preventDefault();const p=$('progress',d);let i=0,n=0,salah=null;p.hidden=false;b.disabled=true;
+  await Promise.all([0,1,2].map(async()=>{while(i<daftar.length&&!salah&&d.open){const s=daftar[i++];b.textContent=`Menyimpan ${n} dari ${daftar.length}...`;try{await api('ubahabsen',{nisn:s.nisn,tanggal:t,status:'Hadir',ket:'Ditandai sekelas'});p.value=++n}catch(x){salah=salah||x}}}));
+  const utuh=n===daftar.length;d.close();pesan(utuh?`${n} siswa ${kl} ditandai hadir.`:`Baru ${n} dari ${daftar.length} siswa yang ditandai. ${salah?salah.message+' ':''}Tekan lagi untuk melanjutkan.`,!utuh);
+  if(saya&&$('#ia')&&lihat.cara==='hari')muatAbsen(true)};
 }
 function ubahAbsen(s){
  const a=statusAbsen(s),asal=a.st==='Tidak hadir'?'Alpa':a.st,ada=absen.peta.has(s.nisn),t=lihat.tanggal;
