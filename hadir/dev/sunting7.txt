@@ -1,0 +1,104 @@
+<<F kode>><<A>>  Riwayat: ['Waktu', 'Akun', 'Kegiatan'],<<B>>  Tampilan: ['Nama', 'Bagian', 'Isi'],
+  Riwayat: ['Waktu', 'Akun', 'Kegiatan'],<<E>><<A>>const templat = () => {<<B>>// tampilan scan: susunan dan gambarnya di lembar Tampilan, versinya di Pengaturan supaya HP tidak mengambil ulang
+const VT = 'Versi tampilan scan', DH = 'Data di HP orang lain', DATA_HP = ['foto', 'kelas', 'nis', 'nisn', 'jk', 'ttl'];
+const tampilan = () => {
+  const o = {};
+  if (buka().getSheetByName('Tampilan')) baris('Tampilan').forEach(r => (o[r[0]] = o[r[0]] || [])[+r[1]] = r[2]);
+  Object.keys(o).forEach(k => o[k] = o[k].join(''));
+  return o;
+};
+const kirimTampilan = (v, umum) => {
+  const baru = pengaturan()[VT] || '';
+  if (!baru || v === baru) return { v: baru };
+  const o = tampilan(), S = o.S || '';
+  delete o.S;
+  return { v: baru, S: S, img: umum && !/"orang":"sama"/.test(S) ? {} : o };
+};
+
+const templat = () => {<<E>><<A>>  tambahlibur(p) {<<B>>  tampilan(p) {
+    izin(p, 'Pengaturan');
+    const o = tampilan(), S = o.S || '', logo = [];
+    delete o.S;
+    baris('Sekolah').forEach(r => { if (r[0] === 'logoSek') logo[+r[1]] = r[2]; });
+    return { S: S, img: o, logo: logo.join('') };
+  },
+  simpantampilan(p) {
+    const a = izin(p, 'Pengaturan', true), S = String(p.S || ''), img = p.img || {}, d = [], o = DATA_HP.filter(k => (p.o || []).includes(k));
+    if (a.peran !== PENGEMBANG && a.peran !== PERAN[0]) gagal('Hanya pengembang dan admin sekolah yang boleh mengganti tampilan scan.');
+    if (S[0] !== '{' || S.length > 40000) gagal('Isian tidak lengkap.');
+    const isi = { S: S };
+    Object.keys(img).forEach(k => { if (!/^(lat|logo|g[1-6])$/.test(k) || !gambar(img[k])) gagal('Gambar tidak terbaca.'); isi[k] = img[k]; });
+    if (Object.keys(isi).reduce((n, k) => n + isi[k].length, 0) > 1300000) gagal('Gambar terlalu besar. Kurangi gambar tambahannya.');
+    Object.keys(isi).forEach(k => { for (let i = 0; i * 45000 < isi[k].length; i++) d.push([k, String(i), isi[k].substr(i * 45000, 45000)]); });
+    const s = lembar('Tampilan'), n = s.getLastRow() - 1;
+    if (n > 0) s.getRange(2, 1, n, 3).clearContent();
+    s.getRange(2, 1, d.length, 3).setNumberFormat('@').setValues(d);
+    ubahAturan({ [VT]: acakPanjang(8), [DH]: ['nama'].concat(o).join(',') });
+    catat(a, 'mengubah tampilan scan');
+    return {};
+  },
+  tambahlibur(p) {<<E>><<A>>    return { pop: a.pop,<<B>>    return { tampilan: kirimTampilan(p.tv), pop: a.pop,<<E>><<A>>    return { siswa: s ? { nisn: n, nis: s.nis, nama: s.nama, kelas: s.kelas, jk: s.jk, ttl: s.ttl, foto: ambilFoto([n], 1)[n] || '' } : null };<<B>>    // data yang disembunyikan sekolah tidak dikirim
+    const isi = (pengaturan()[DH] || DATA_HP.join(',')).split(','), b = (j, v) => isi.includes(j) ? v : '';
+    return { isi: isi, tampilan: kirimTampilan(p.tv, true), siswa: s ? { nisn: b('nisn', n), nis: b('nis', s.nis), nama: s.nama, kelas: b('kelas', s.kelas), jk: b('jk', s.jk), ttl: b('ttl', s.ttl), foto: isi.includes('foto') ? ambilFoto([n], 1)[n] || '' : '' } : null };<<E>><<A>>'rekap', 'aturan'];<<B>>'rekap', 'aturan', 'tampilan'];<<E>>
+<<F index>><<A>></section>${k?`<section><h2>Cadangan data</h2><<B>></section>${bolehTampil()?'<section><h2>Tampilan scan</h2><p>Atur yang tampil di HP saat kartu discan: data, tulisan, gambar, huruf, dan letaknya.</p><div class="ak" style="justify-content:flex-start"><button class="b u" id="ts">Atur tampilan scan</button></div></section>':''}${k?`<section><h2>Cadangan data</h2><<E>><<A>> $('#cd').onclick=unduhCadangan;<<B>> $('#cd').onclick=unduhCadangan;if($('#ts'))$('#ts').onclick=halTampil;<<E>><<A>>function bacaTgl(b){<<B>>const bolehTampil=()=>kelola('Pengaturan')&&['Pengembang','Admin sekolah'].includes(saya.peran);
+const muatSkrip=u=>new Promise((ok,x)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>x(Error('Halaman ini belum termuat. Periksa internet, lalu coba lagi.'));document.head.append(s)});
+async function halTampil(){
+ $('main').innerHTML='<div class="ks" aria-busy="true"><h2>Memuat tampilan scan...</h2></div>';
+ try{if(!window.TAMPIL)await muatSkrip('tampil.js');if(!window.ATURSCAN)await muatSkrip('aturscan.js');const r=await api('tampilan');if(location.hash!=='#pengaturan'||!saya)return;
+  $('main').innerHTML='<section class="ats"><div><div class="ab">Berlaku di semua HP setelah disimpan</div><h1>Tampilan scan</h1></div><div style="display:flex;flex-wrap:wrap;gap:12px"><button class="b" id="bk">Kembali</button><button class="b u" id="sm">Simpan</button></div></section><div id="tsw"></div>';
+  ATURSCAN.buka($('#tsw'),{S:r.S?JSON.parse(r.S):null,img:r.img,logo:r.logo,pesan,tanya});
+  $('#bk').onclick=async()=>{if(ATURSCAN.berubah()&&!await tanya('Keluar tanpa menyimpan?','Perubahan yang belum disimpan akan hilang.','Keluar',1))return;halPengaturan()};
+  $('#sm').onclick=()=>kerja($('#sm'),'Menyimpan...',async()=>{await api('simpantampilan',ATURSCAN.hasil());ATURSCAN.beres();pesan('Tampilan scan disimpan. Muat ulang halaman scan di HP petugas supaya langsung berubah.')})
+ }catch(e){pesan(e.message,1);if(saya)halPengaturan()}
+}
+function bacaTgl(b){<<E>>
+<<F scan>><<A>><script src="../sekolah.js"></script><<B>><script src="../sekolah.js"></script>
+<script src="../tampil.js"></script><<E>><<A>>aria-labelledby="pJudul"><h2 id="pJudul"><<B>>aria-labelledby="pJudul"><div id="pAtur"></div><h2 id="pJudul"><<E>><<A>>#pin{letter-spacing<<B>>#pAtur{display:none}#pop.atur{padding:0;overflow:hidden}#pop.atur>*{display:none}#pop.atur>#pAtur{display:block;position:absolute;inset:0}#pop #pAtur button{margin:0;max-width:none;min-height:0}
+#pin{letter-spacing<<E>><<A>>  const j=await minta('data',{kunci});<<B>>  await fotoSiap;const j=await minta('data',{kunci,tv:T?T.v:''});simpanTampil(j.tampilan);<<E>><<A>>const foto=new Map();let ambilFoto=false;<<B>>const foto=new Map();let ambilFoto=false;
+// tampilan yang diatur sekolah; null = bawaan. Disimpan di HP bersama foto supaya tetap ada saat internet putus
+let T=null;
+const siapT=t=>{try{return t&&t.S&&window.TAMPIL?{v:t.v,S:TAMPIL.rapi(JSON.parse(t.S)),img:t.img||{}}:null}catch(e){return null}};
+function simpanTampil(t){if(!t)return;if(!t.v){if(T){T=null;gudang('readwrite',s=>s.delete('_tampil')).catch(()=>{})}return}if(!t.S)return;T=siapT(t);gudang('readwrite',s=>s.put({v:t.v,S:t.S,img:t.img},'_tampil')).catch(()=>{})}
+const BRS={nis:'NIS',nisn:'NISN',jk:'Jenis kelamin',ttl:'TTL'},SEMUA=['foto','kelas','nis','nisn','jk','ttl'];<<E>><<A>>k.forEach((n,i)=>foto.set(n,v[i]))}catch(e){}})();<<B>>k.forEach((n,i)=>foto.set(n,v[i]));T=siapT(foto.get('_tampil'));foto.delete('_tampil')}catch(e){}})();<<E>><<A>>data=null;simpan('data',null);fotoSiap<<B>>data=null;T=null;simpan('data',null);fotoSiap<<E>><<A>>$('pJudul').textContent=g[0];$('pJudul').className=g[0].length>13?'pj':'';<<B>>const jd=T&&(h==='Hadir'?T.S.tepat:h==='Terlambat'?T.S.telat:'')||g[0];$('pJudul').textContent=jd;$('pJudul').className=jd.length>13?'pj':'';<<E>><<A>> k.replaceChildren(ANGKA);
+<<B>> ANGKA.style.cssText='';p.classList.remove('atur');
+ if(T&&T.S.sus==='atur')try{
+  p.classList.add('on','atur');const ket=$('pKet').textContent;
+  lukisAtur=()=>TAMPIL.gambar($('pAtur'),T.S,T.img,{judul:jd,ket,w:g[1],t:g[2],ikon:h==='Hadir'?'benar':['Terlambat','Sudah','Libur','WaktuSalah'].includes(h)?'jam':'salah'},{...o,nama:rapi(o.nama),foto:o.foto?urlFoto(o.foto):(foto.get(o.nisn)||{}).d},{angka:ANGKA,tutup:tutupPop});
+  lukisAtur();return selesaiTampil(h);
+ }catch(e){ANGKA.style.cssText='';p.classList.remove('atur')}
+ k.replaceChildren(ANGKA);
+<<E>><<A>>  const gbr=o.foto?<<B>>  const isi=T?T.S.p:SEMUA,tf=isi.includes('foto'),gbr=!tf?'':o.foto?<<E>><<A>>else if(ada)k.append(kosong());<<B>>else if(ada&&tf)k.append(kosong());<<E>><<A>>  if(o.kelas){const c=<<B>>  if(!isi.includes('kelas'));else if(o.kelas){const c=<<E>><<A>>  [['NIS',o.nis],['NISN',o.nisn],['Jenis kelamin',o.jk],['TTL',o.ttl]].forEach(<<B>>  isi.filter(i=>BRS[i]).map(i=>[BRS[i],o[i]]).forEach(<<E>><<A>> bunyi(h==='Hadir'?<<B>> selesaiTampil(h);
+}
+let lukisAtur=null;
+addEventListener('resize',()=>{const c=$('pop').classList;if(lukisAtur&&c.contains('on')&&c.contains('atur'))lukisAtur()});
+function selesaiTampil(h){
+ bunyi(h==='Hadir'?<<E>>
+<<F publik>><<A>><script src="hadir/sekolah.js"></script><<B>><script src="hadir/sekolah.js"></script>
+<script src="hadir/tampil.js"></script><<E>><<A>>function pesan(j,t){<<B>>// tampilan yang diatur sekolah disimpan di HP ini, diambil lagi hanya kalau versinya berubah
+const KUNCI='hadir.tampil.'+(LAIN?LAIN.lain:'');let simpanan={};try{simpanan=JSON.parse(localStorage.getItem(KUNCI))||{}}catch(e){}
+function desain(r,o){
+ const t=r.tampilan;if(!t||!window.TAMPIL)return false;
+ if(t.S||!t.v){simpanan=t.v?t:{};try{localStorage.setItem(KUNCI,JSON.stringify(simpanan))}catch(e){}}
+ try{
+  if(!simpanan.S)return false;const S=TAMPIL.rapi(JSON.parse(simpanan.S));if(S.sus!=='atur'||S.orang!=='sama')return false;
+  const d=el('div');d.id='dsn';d.style.cssText='position:fixed;inset:0;z-index:9;color:#12263F';document.body.append(d);
+  const l=()=>TAMPIL.gambar(d,S,simpanan.img||{},{judul:'KARTU PELAJAR',ket:IDENTITAS,w:'#0F3A6B',t:'#ffffff',ikon:'benar'},{...r.siswa,nisn:r.siswa.nisn||o.nisn,nama:rapi(r.siswa.nama),foto:r.siswa.foto?urlFoto(r.siswa.foto):''},{umum:true,boleh:r.isi});l();window.onresize=()=>{if(d.isConnected)l()};return true;
+ }catch(e){const d=$('dsn');if(d)d.remove();return false}
+}
+function pesan(j,t){<<E>><<A>>  if(!b&&mode==='ringkas')return;<<B>>  if(!b&&(mode==='ringkas'||o.isi&&!o.isi.includes({NIS:'nis',NISN:'nisn',TTL:'ttl'}[a]||'jk')))return;<<E>><<A>>:lengkap?'Kelas belum diisi'<<B>>:lengkap&&(!o.isi||o.isi.includes('kelas'))?'Kelas belum diisi'<<E>><<A>> const no=++giliran;let d=[];<<B>> const no=++giliran;let d=[];if($('dsn'))$('dsn').remove();<<E>><<A>>JSON.stringify({aksi:'kartu',nisn,kode})<<B>>JSON.stringify({aksi:'kartu',nisn,kode,tv:simpanan.v||''})<<E>><<A>>if(r.ok&&r.siswa){gambar({...r.siswa,nama:rapi(r.siswa.nama)},'lengkap')<<B>>if(r.ok&&r.siswa){if(desain(r,o))return;gambar({...r.siswa,isi:r.isi,nama:rapi(r.siswa.nama)},'lengkap')<<E>>
+<<F sw>><<A>>'hadir-scan-2'<<B>>'hadir-scan-3'<<E>><<A>>'../sekolah.js',<<B>>'../sekolah.js','../tampil.js','../huruf.css',<<E>><<A>>r.url.endsWith('/sekolah.js')<<B>>/\/(sekolah|tampil)\.js$/.test(r.url)<<E>><<A>>||r.url.endsWith('/logo.webp')<<B>>||r.url.endsWith('/logo.webp')||r.url.endsWith('/huruf.css')<<E>>
+<<F template>><<A>>#tp .tgh{<<B>>#tp .hd .sd{display:none;position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;cursor:nwse-resize;touch-action:none;align-items:center;justify-content:center}#tp .hd[aria-pressed=true] .sd{display:flex}#tp .hd .sd::after{content:"";width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #D72638}
+#tp .tgh{<<E>><<A>><button id="bl">Batal</button><button id="ug">Ganti gambar</button><<B>><button id="ur">Urungkan</button><button id="bl">Batal</button><button id="ug">Ganti gambar</button><<E>><<A>> q('#pj').value=panjang;
+<<B>> q('#pj').value=panjang;
+ // keadaan sebelum diubah disimpan supaya bisa diurungkan; geseran penggeser yang beruntun dihitung satu
+ K.riw=K.riw||[];const tmb=()=>q('#ur').disabled=!K.riw.length,catat=c=>{const t=Date.now();if(c&&c===K.kc&&t-K.tc<900){K.tc=t;return}K.kc=c;K.tc=t;const j=JSON.stringify(s);if(K.riw[K.riw.length-1]!==j)K.riw.push(j);if(K.riw.length>50)K.riw.shift();tmb()};tmb();
+ q('#ur').onclick=()=>{K.sendiri=JSON.parse(K.riw.pop());K.kc='';halAtur(sisi,pilih)};
+<<E>><<A>>mk.append(h);letak(h,b);
+<<B>>mk.append(h);letak(h,b);
+   // tarik sudut untuk mengubah ukuran; tulisan ikut membesar
+   const sd=document.createElement('span');sd.className='sd';h.append(sd);sd.onpointerdown=e=>{e.preventDefault();e.stopPropagation();sd.setPointerCapture(e.pointerId);const x=e.clientX,g=L[i],w0=g.w,f0=g.f,c=q(`.mk [data-e="${i}"]`);catat();
+    sd.onpointermove=m=>{g.w=Math.round(bt(w0+(m.clientX-x)/k,8,Math.max(8,s.w-g.x),w0)*10)/10;if(f0){g.f=Math.round(bt(f0*g.w/w0,1.4,12,f0)*100)/100;c.style.fontSize=mm(g.f)}else c.style.height=mm(g.w*tgi(i,g));c.style.width=mm(g.w);h.style.width=g.w*k+'px';h.style.height=c.getBoundingClientRect().height+'px'};
+    sd.onpointerup=sd.onpointercancel=()=>{sd.onpointermove=null;gambar();panel();q(`[data-h="${i}"]`)?.focus({preventScroll:true})}};
+<<E>><<A>>const x=e.clientX,y=e.clientY,ax=L[i].x,ay=L[i].y;
+<<B>>const x=e.clientX,y=e.clientY,ax=L[i].x,ay=L[i].y;catat();
+<<E>><<A>>if(a){e.preventDefault();geser(<<B>>if(a){e.preventDefault();catat('panah');geser(<<E>><<A>>l0=e.w,t0=e.tbl;e[k]=v;<<B>>l0=e.w,t0=e.tbl;catat(pilih+k);e[k]=v;<<E>><<A>>.split(',').map(Number);geser(<<B>>.split(',').map(Number);catat('panah');geser(<<E>><<A>>q('#tg').onclick=()=>{geser(<<B>>q('#tg').onclick=()=>{catat();geser(<<E>><<A>>q('#ps').onclick=()=>{let y=e.y;<<B>>q('#ps').onclick=()=>{catat();let y=e.y;<<E>><<A>>c.onchange=()=>{L[c.dataset.on].on=<<B>>c.onchange=()=>{catat();L[c.dataset.on].on=<<E>><<A>>q('#aw').onclick=()=>{const A=<<B>>q('#aw').onclick=()=>{catat();const A=<<E>>
