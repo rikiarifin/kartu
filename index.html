@@ -38,6 +38,7 @@ footer button{margin-top:10px;min-height:46px;padding:0 22px;border:0;border-rad
 <main class="kartu" id="isi"></main>
 <footer id="kaki"></footer>
 <script src="hadir/sekolah.js"></script>
+<script src="hadir/tampil.js"></script>
 <script>
 // QR berisi NISN, NIS, kode kartu, nama. Data lengkap diambil dari Google Sheet sekolah hanya kalau kodenya cocok.
 // alamat dengan ?s=kode membuka kartu milik sekolah lain pemakai HADIR
@@ -54,19 +55,30 @@ function gambar(o,mode){ // mode: muat, lengkap, ringkas
  else if(lengkap&&o.foto){const i=new Image();i.alt='Foto siswa';i.className='foto';i.referrerPolicy='no-referrer';i.onerror=()=>i.replaceWith(siluet());i.src=urlFoto(o.foto);k.append(i)}
  else k.append(siluet(mode==='muat'?' muat':''));
  const h=el('h2',o.nama||'Siswa');k.append(h);
- if(o.kelas)k.append(el('div','Kelas '+o.kelas.replace(/^kelas\s*/i,''),'kls'));else k.append(el('p',mode==='muat'?'Memuat data...':lengkap?'Kelas belum diisi':'Siswa '+SEKOLAH,'s'));
+ if(o.kelas)k.append(el('div','Kelas '+o.kelas.replace(/^kelas\s*/i,''),'kls'));else k.append(el('p',mode==='muat'?'Memuat data...':lengkap&&(!o.isi||o.isi.includes('kelas'))?'Kelas belum diisi':'Siswa '+SEKOLAH,'s'));
  const d=el('dl');
  [['NIS',o.nis],['NISN',o.nisn],['Jenis kelamin',o.jk],['TTL',o.ttl]].forEach(([a,b])=>{
-  if(!b&&mode==='ringkas')return;
+  if(!b&&(mode==='ringkas'||o.isi&&!o.isi.includes({NIS:'nis',NISN:'nisn',TTL:'ttl'}[a]||'jk')))return;
   const w=el('div',null,'br'),dd=el('dd'),m=a==='TTL'&&/^(.*,)\s*([^,]+)$/.exec(b||'');
   if(m){dd.append(el('span',m[1]),' ',el('span',m[2]));if(b.length>26)w.classList.add('pj')}else{dd.textContent=b||(mode==='muat'?'...':'Belum diisi');if(!b)dd.className='blm'}
   w.append(el('dt',a),dd);d.append(w)});
  k.append(d);
  for(let u=25;u>=18;u--){h.style.fontSize=u+'px';if(h.offsetHeight<=u*1.2*2+2)break}
 }
+// tampilan yang diatur sekolah disimpan di HP ini, diambil lagi hanya kalau versinya berubah
+const KUNCI='hadir.tampil.'+(LAIN?LAIN.lain:'');let simpanan={};try{simpanan=JSON.parse(localStorage.getItem(KUNCI))||{}}catch(e){}
+function desain(r,o){
+ const t=r.tampilan;if(!t||!window.TAMPIL)return false;
+ if(t.S||!t.v){simpanan=t.v?t:{};try{localStorage.setItem(KUNCI,JSON.stringify(simpanan))}catch(e){}}
+ try{
+  if(!simpanan.S)return false;const S=TAMPIL.rapi(JSON.parse(simpanan.S));if(S.sus!=='atur'||S.orang!=='sama')return false;
+  const d=el('div');d.id='dsn';d.style.cssText='position:fixed;inset:0;z-index:9;color:#12263F';document.body.append(d);
+  const l=()=>TAMPIL.gambar(d,S,simpanan.img||{},{judul:'KARTU PELAJAR',ket:IDENTITAS,w:'#0F3A6B',t:'#ffffff',ikon:'benar'},{...r.siswa,nisn:r.siswa.nisn||o.nisn,nama:rapi(r.siswa.nama),foto:r.siswa.foto?urlFoto(r.siswa.foto):''},{umum:true,boleh:r.isi});l();window.onresize=()=>{if(d.isConnected)l()};return true;
+ }catch(e){const d=$('dsn');if(d)d.remove();return false}
+}
 function pesan(j,t){$('isi').replaceChildren(el('h2',j),el('p',t,'s'));kaki('')}
 async function tampil(){
- const no=++giliran;let d=[];
+ const no=++giliran;let d=[];if($('dsn'))$('dsn').remove();
  try{d=location.hash.slice(1).split('~').map(v=>decodeURIComponent(v.replace(/\+/g,' ')).trim().slice(0,90))}catch(e){}
  const [nisn,nis]=d,kode=d.length>3&&/^[0-9a-f]{12}$/.test(d[2])?d[2]:'',nama=d.length>1?d[d.length-1]:'',o={nisn,nis,nama};
  if(!location.hash)return pesan('Halaman sudah aktif','Scan QR di kartu pelajar '+SEKOLAH+' untuk melihat identitas siswa.');
@@ -75,9 +87,9 @@ async function tampil(){
  gambar(o,'muat');kaki('');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{
-  const cari=async u=>(await fetch(u,{method:'POST',body:JSON.stringify({aksi:'kartu',nisn,kode}),signal:c.signal})).json();const r=await cari(API);
+  const cari=async u=>(await fetch(u,{method:'POST',body:JSON.stringify({aksi:'kartu',nisn,kode,tv:simpanan.v||''}),signal:c.signal})).json();const r=await cari(API);
   if(no!==giliran)return;
-  if(r.ok&&r.siswa){gambar({...r.siswa,nama:rapi(r.siswa.nama)},'lengkap');kaki(IDENTITAS)}
+  if(r.ok&&r.siswa){if(desain(r,o))return;gambar({...r.siswa,isi:r.isi,nama:rapi(r.siswa.nama)},'lengkap');kaki(IDENTITAS)}
   else{gambar(o,'ringkas');kaki(r.ok?'Data siswa ini belum ada di daftar sekolah.':r.kode==='DIGANTI'?r.pesan:'Kartu ini tidak bisa diperiksa. Tanyakan ke sekolah.')}
  }catch(e){if(no!==giliran)return;gambar(o,'ringkas');kaki('Data lengkap belum termuat. Periksa internet HP ini.',true)}
  finally{clearTimeout(t)}
