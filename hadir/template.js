@@ -28,6 +28,7 @@ ui.textContent=`#tp{flex-direction:column;gap:22px;padding:4px;font:600 15px/1.4
 #tp details{border-bottom:1px solid #D5DEE8}#tp summary{margin:0;padding:12px 0;font-weight:600;color:var(--n)}#tp details .el:last-child{border:0}#tp .pn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#tp .pn button{padding:0;font-size:20px}
 #tp .kv{flex:2 1 340px;min-width:0;background:#C9D5E2;border-radius:14px;padding:26px 10px;display:flex;flex-direction:column;align-items:center;gap:14px;box-sizing:border-box}
 #tp .mk .hd{position:absolute;min-height:0;padding:0;border:0;border-radius:0;background:none!important;cursor:move;touch-action:none;outline:2px dashed rgba(66,85,107,.6);outline-offset:1px}#tp .mk .hd[aria-pressed=true]{outline:2px solid #D72638}
+#tp .hd .sd{display:none;position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;cursor:nwse-resize;touch-action:none;align-items:center;justify-content:center}#tp .hd[aria-pressed=true] .sd{display:flex}#tp .hd .sd::after{content:"";width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #D72638}
 #tp .tgh{position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed #D72638;display:none}#tp ul{padding-left:20px;display:flex;flex-direction:column;gap:8px}`;
 document.head.append(ui);
 
@@ -213,16 +214,23 @@ function periksa(s,kt){
 }
 function halAtur(sisi,pilih){
  const s=K.sendiri,L=s[sisi];pilih=pilih||(sisi==='d'?'nama':'data');let panjang=K.panjang||'0';
- akar.innerHTML=`<div class="br"><h2 class="ki">Langkah 2 dari 3: geser sampai pas</h2><button id="bl">Batal</button><button id="ug">Ganti gambar</button><button class="u" id="lj">Lanjut periksa</button></div><div class="kl2"><div class="kt2" style="flex:1 1 230px"><div class="sg2" role="group" aria-label="Sisi kartu"><button data-s="d" aria-pressed="${sisi==='d'}">Depan</button><button data-s="b" aria-pressed="${sisi==='b'}">Belakang</button></div><h2>Isi yang ditampilkan</h2><div>${GRUP.map(([g,a],n)=>`<details ${n<2||a.some(i=>L[i].on)?'open':''}><summary>${g}</summary>${a.map(i=>`<div class="el"><input type="checkbox" data-on="${i}" aria-label="Tampilkan ${NAMA[i]}" ${L[i].on?'checked':''}><button data-p="${i}">${esc(L[i].isi||NAMA[i])}</button></div>`).join('')}</details>`).join('')}</div><label>Coba dengan nama<select id="pj"><option value="0">Nama pendek</option><option value="1">Nama panjang</option></select></label></div>
+ akar.innerHTML=`<div class="br"><h2 class="ki">Langkah 2 dari 3: geser sampai pas</h2><button id="ur">Urungkan</button><button id="bl">Batal</button><button id="ug">Ganti gambar</button><button class="u" id="lj">Lanjut periksa</button></div><div class="kl2"><div class="kt2" style="flex:1 1 230px"><div class="sg2" role="group" aria-label="Sisi kartu"><button data-s="d" aria-pressed="${sisi==='d'}">Depan</button><button data-s="b" aria-pressed="${sisi==='b'}">Belakang</button></div><h2>Isi yang ditampilkan</h2><div>${GRUP.map(([g,a],n)=>`<details ${n<2||a.some(i=>L[i].on)?'open':''}><summary>${g}</summary>${a.map(i=>`<div class="el"><input type="checkbox" data-on="${i}" aria-label="Tampilkan ${NAMA[i]}" ${L[i].on?'checked':''}><button data-p="${i}">${esc(L[i].isi||NAMA[i])}</button></div>`).join('')}</details>`).join('')}</div><label>Coba dengan nama<select id="pj"><option value="0">Nama pendek</option><option value="1">Nama panjang</option></select></label></div>
  <div class="kv"><div id="kv"></div><div>Tarik isi kartu dengan mouse atau jari</div></div><div style="flex:1 1 260px;display:flex;flex-direction:column;gap:18px"><div class="kt2" id="at"></div><div class="kt2"><h2>Pemeriksaan</h2><div id="pr" aria-live="polite" style="display:flex;flex-direction:column;gap:10px"></div><button id="aw">Kembalikan letak awal</button></div></div></div>`;
  q('#pj').value=panjang;
+ // keadaan sebelum diubah disimpan supaya bisa diurungkan; geseran penggeser yang beruntun dihitung satu
+ K.riw=K.riw||[];const tmb=()=>q('#ur').disabled=!K.riw.length,catat=c=>{const t=Date.now();if(c&&c===K.kc&&t-K.tc<900){K.tc=t;return}K.kc=c;K.tc=t;const j=JSON.stringify(s);if(K.riw[K.riw.length-1]!==j)K.riw.push(j);if(K.riw.length>50)K.riw.shift();tmb()};tmb();
+ q('#ur').onclick=()=>{K.sendiri=JSON.parse(K.riw.pop());K.kc='';halAtur(sisi,pilih)};
  const lebar=Math.min(s.w>s.h?460:330,q('.kv').clientWidth-24),k=Math.min(lebar/s.w,540/s.h);let kt={};
  const gambar=()=>{CN=true;q('#kv').innerHTML=muat('sendiri',sisi,{...CONTOH,nama:q('#pj').value==='1'?'Muhammad Fajar Ramadhan Al Farisi':'Budi Santoso'},s.w*k,s.h*k,K);CN=false;const mk=q('.mk');pas(mk);mk.insertAdjacentHTML('beforeend','<div class="tgh"></div>');kt=kotak(mk,k);
   Object.entries(kt).forEach(([i,b])=>{const h=document.createElement('button');h.className='hd';h.setAttribute('aria-label','Geser '+NAMA[i]);h.setAttribute('aria-pressed',i===pilih);h.dataset.h=i;mk.append(h);letak(h,b);
-   h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.focus({preventScroll:true});pilihIni(i);const x=e.clientX,y=e.clientY,ax=L[i].x,ay=L[i].y;
+   // tarik sudut untuk mengubah ukuran; tulisan ikut membesar
+   const sd=document.createElement('span');sd.className='sd';h.append(sd);sd.onpointerdown=e=>{e.preventDefault();e.stopPropagation();sd.setPointerCapture(e.pointerId);const x=e.clientX,g=L[i],w0=g.w,f0=g.f,c=q(`.mk [data-e="${i}"]`);catat();
+    sd.onpointermove=m=>{g.w=Math.round(bt(w0+(m.clientX-x)/k,8,Math.max(8,s.w-g.x),w0)*10)/10;if(f0){g.f=Math.round(bt(f0*g.w/w0,1.4,12,f0)*100)/100;c.style.fontSize=mm(g.f)}else c.style.height=mm(g.w*tgi(i,g));c.style.width=mm(g.w);h.style.width=g.w*k+'px';h.style.height=c.getBoundingClientRect().height+'px'};
+    sd.onpointerup=sd.onpointercancel=()=>{sd.onpointermove=null;gambar();panel();q(`[data-h="${i}"]`)?.focus({preventScroll:true})}};
+   h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.focus({preventScroll:true});pilihIni(i);const x=e.clientX,y=e.clientY,ax=L[i].x,ay=L[i].y;catat();
     h.onpointermove=m=>{let nx=ax+(m.clientX-x)/k,ny=ay+(m.clientY-y)/k;const t=Math.abs(nx+L[i].w/2-s.w/2)<.9;if(t)nx=s.w/2-L[i].w/2;q('.tgh').style.display=t?'block':'none';geser(i,nx,ny,h);nilai()};
     h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null;gambar();panel();q(`[data-h="${i}"]`)?.focus({preventScroll:true})}};
-   h.onkeydown=e=>{const a={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[e.key];if(a){e.preventDefault();geser(i,L[i].x+a[0],L[i].y+a[1],h);nilai()}}});nilai()};
+   h.onkeydown=e=>{const a={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[e.key];if(a){e.preventDefault();catat('panah');geser(i,L[i].x+a[0],L[i].y+a[1],h);nilai()}}});nilai()};
  const letak=(h,b)=>{h.style.cssText=`left:${b.x*k}px;top:${b.y*k}px;width:${b.w*k}px;height:${b.h*k}px`};
  const geser=(i,x,y,h)=>{const e=L[i],b=kt[i];e.x=Math.round(bt(x,0,Math.max(0,s.w-e.w),0)*100)/100;e.y=Math.round(bt(y,0,Math.max(0,s.h-(b?b.h:3)),0)*100)/100;if(!b)return;b.x=e.x;b.y=e.y;const c=q(`.mk [data-e="${i}"]`);c.style.left=mm(e.x);c.style.top=mm(e.y);letak(h||q(`[data-h="${i}"]`),b)};
  const nilai=()=>{const p=periksa({...s,[sisi==='d'?'b':'d']:s[sisi==='d'?'b':'d']},{[sisi]:kt});q('#pr').innerHTML=p.length?p.map(t=>`<div class="sr2">${t}</div>`).join(''):`<div class="pk">${L.qr.on?'QR cukup besar dan tidak tertutup':'Sisi ini sudah baik'}</div>`;ukur()};
@@ -235,16 +243,16 @@ function halAtur(sisi,pilih){
   ${foto?`<div class="dd"><label>Bentuk${pan('btk',[['k','Persegi'],['l','Lingkaran']],e.btk)}</label>${e.btk==='k'?`<label>Ukuran foto${pan('rs',[[4/3,'3 × 4'],[1.5,'4 × 6'],[1,'1 × 1']],e.rs)}</label>`:''}</div>${e.btk==='k'?gsr('Bulat sudut','sudut',0,8,.2,e.sudut):''}${gsr('Tebal bingkai (paling kiri: tanpa bingkai)','tbl',0,3,.1,e.tbl)}${e.tbl?wrn('Warna bingkai','bw',e.bw):''}<label>Latar foto${pan('lt',[['i','Ikut warna di pengaturan kartu'],['w','Warna sendiri'],['t','Transparan, desain terlihat']],e.lt)}</label>${e.lt==='w'?wrn('Warna latar foto','lw',e.lw):''}<div class="kc">Latar terlihat kalau latar foto siswa sudah dihapus.</div>`:''}
   ${PISAH[pilih]?'<button id="ps">Pisahkan satu per satu</button>':''}`}`;
   if(!e.on)return ukur();
-  qq('[data-k]').forEach(n=>n.oninput=()=>{const k=n.dataset.k,v=n.type==='checkbox'?n.checked:n.type==='range'||k==='rs'?+n.value:n.value,l0=e.w,t0=e.tbl;e[k]=v;
+  qq('[data-k]').forEach(n=>n.oninput=()=>{const k=n.dataset.k,v=n.type==='checkbox'?n.checked:n.type==='range'||k==='rs'?+n.value:n.value,l0=e.w,t0=e.tbl;catat(pilih+k);e[k]=v;
    if(k==='w')e.x=bt(e.x+(l0-v)/2,0,Math.max(0,s.w-v),0);if(!f)e.y=bt(e.y,0,Math.max(0,s.h-e.w*tgi(pilih,e)),0);if(k==='isi')q(`[data-p="${pilih}"]`).textContent=v||NAMA[pilih];
    gambar();if(n.tagName==='SELECT'||k==='tbl'&&!t0!==!v)panel(),q(`[data-k="${k}"]`).focus({preventScroll:true})});
-  qq('[data-d]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.d.split(',').map(Number);geser(pilih,e.x+x,e.y+y);nilai()});q('#tg').onclick=()=>{geser(pilih,(s.w-e.w)/2,e.y);nilai()};
-  if(q('#ps'))q('#ps').onclick=()=>{let y=e.y;const a=PISAH[pilih];e.on=false;a.forEach((i,n)=>{const t=L[i];if(i==='gbttd'){t.w=bt(e.f*6.4,8,s.w,16);Object.assign(t,{on:true,x:bt(e.x+(e.w-t.w)/2,0,s.w,0),y});y+=t.w/2;return}
+  qq('[data-d]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.d.split(',').map(Number);catat('panah');geser(pilih,e.x+x,e.y+y);nilai()});q('#tg').onclick=()=>{catat();geser(pilih,(s.w-e.w)/2,e.y);nilai()};
+  if(q('#ps'))q('#ps').onclick=()=>{catat();let y=e.y;const a=PISAH[pilih];e.on=false;a.forEach((i,n)=>{const t=L[i];if(i==='gbttd'){t.w=bt(e.f*6.4,8,s.w,16);Object.assign(t,{on:true,x:bt(e.x+(e.w-t.w)/2,0,s.w,0),y});y+=t.w/2;return}
     if(i==='terbit'&&!isianSekolah().terbit)return;Object.assign(t,{on:true,x:e.x,y,w:e.w,f:e.f,warna:e.warna,huruf:e.huruf,tebal:e.tebal,rata:e.rata});if(pilih==='nomor'){t.w=(e.w-1)/2;t.x=e.x+n*(t.w+1)}else y+=e.f*1.35});halAtur(sisi,a.find(i=>L[i].on))};ukur()};
  gambar();pilihIni(pilih);
  qq('[data-s]').forEach(b=>b.onclick=()=>halAtur(b.dataset.s));qq('[data-p]').forEach(b=>b.onclick=()=>pilihIni(b.dataset.p));
- qq('[data-on]').forEach(c=>c.onchange=()=>{L[c.dataset.on].on=c.checked;gambar();pilihIni(c.dataset.on)});
- q('#pj').onchange=e=>{K.panjang=e.target.value;gambar()};q('#aw').onclick=()=>{const A=letakAwal(s.w,s.h)[sisi];s[sisi]=rapiT({w:s.w,h:s.h,[sisi]:A})[sisi];halAtur(sisi,pilih)};
+ qq('[data-on]').forEach(c=>c.onchange=()=>{catat();L[c.dataset.on].on=c.checked;gambar();pilihIni(c.dataset.on)});
+ q('#pj').onchange=e=>{K.panjang=e.target.value;gambar()};q('#aw').onclick=()=>{catat();const A=letakAwal(s.w,s.h)[sisi];s[sisi]=rapiT({w:s.w,h:s.h,[sisi]:A})[sisi];halAtur(sisi,pilih)};
  q('#bl').onclick=()=>halPilih();q('#ug').onclick=halUnggah;q('#lj').onclick=e=>kerja(e.target,halPeriksa);
 }
 async function halPeriksa(){
