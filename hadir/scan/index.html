@@ -34,6 +34,8 @@ input,select{width:100%;min-height:50px;border:2px solid #8496AC;border-radius:1
 #kamErr{position:absolute;inset:0;background:#0B1522;color:#fff;display:none;flex-direction:column;gap:16px;align-items:center;justify-content:center;padding:28px;text-align:center}
 #pita{background:#F2C230;padding:11px 20px;font-weight:700;display:none}
 .bawah{background:#fff;padding:16px 20px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#senter{position:absolute;right:14px;top:14px;min-height:48px;padding:0 18px;background:rgba(11,21,34,.78);color:#fff;border:2px solid #fff;display:none}#senter[aria-pressed=true]{background:#F2C230;color:#12263F;border-color:#F2C230}
+#blm{grid-column:1/-1;display:none;align-items:center;justify-content:space-between;gap:12px;background:#FFF0BF;border-radius:12px;padding:8px 8px 8px 14px;font-weight:700}#blm button{min-height:44px;flex:none}
 .bawah p{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;font-weight:600}.bawah b{font-size:24px;color:#0F3A6B}
 #pop{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px;text-align:center;background:var(--w);color:var(--t)}
 #pop.on{display:flex}
@@ -95,9 +97,9 @@ dl #angka{font-size:122px}
 <section class="layar" id="L-scan">
  <div class="kop"><div><h1>HADIR</h1><small id="nmSek"></small></div><div class="jam"><span id="jam"></span><small id="tgl"></small></div></div>
  <div id="pita" role="status"></div>
- <div id="kamera"><video id="v" playsinline muted autoplay></video><div id="bidik"></div><div id="arah">Arahkan kamera ke QR kartu</div>
+ <div id="kamera"><video id="v" playsinline muted autoplay></video><div id="bidik"></div><div id="arah">Arahkan kamera ke QR kartu</div><button id="senter" type="button" aria-pressed="false">Senter</button>
   <div id="kamErr"><p id="kamPesan"></p><button class="b2" id="kamUlang">Coba lagi</button></div></div>
- <div class="bawah"><p>Sudah scan hari ini <b id="jumlah">0 siswa</b></p><button class="b2" id="ganti">Ganti kamera</button><button class="b1" id="keHasil">Buka HADIR</button><button class="b2" id="tanpa" style="grid-column:1/-1">Siswa tidak bawa kartu</button></div>
+ <div class="bawah"><p>Sudah scan hari ini <b id="jumlah">0 siswa</b></p><div id="blm" role="status"><span id="blmT"></span><button class="b1" id="blmK" type="button">Kirim sekarang</button></div><button class="b2" id="ganti">Ganti kamera</button><button class="b1" id="keHasil">Buka HADIR</button><button class="b2" id="tanpa" style="grid-column:1/-1">Siswa tidak bawa kartu</button></div>
 </section>
 
 <section class="layar putih" id="L-cari">
@@ -146,8 +148,10 @@ function buka(n){
 function pita(){
  const p=$('pita'),n=antre.length;
  p.style.display=putus||!data||!data.siswa.length?'block':'none';
- p.textContent=putus?`Internet putus, scan tetap bisa. ${n} scan tersimpan di HP ini.`:!data?'Mengambil data siswa...':'Belum ada siswa di HADIR.';
+ p.textContent=putus?`Internet putus, scan tetap bisa. Hasilnya tersimpan di HP ini.`:!data?'Mengambil data siswa...':'Belum ada siswa di HADIR.';
  $('jumlah').textContent=Object.keys(scanHari()).length+' siswa';
+ // yang baru saja discan tidak dihitung, supaya tidak berkedip saat pengiriman lancar
+ const tua=n&&(putus||Date.now()-antre[0].waktu>10000);$('blm').style.display=tua?'flex':'none';if(tua)$('blmT').textContent=`${n} scan belum terkirim`;
 }
 function scanHari(){const t=tglKe(kini());if(hariIni.tgl!==t){hariIni={tgl:t,scan:{}};simpan('hari',hariIni)}return hariIni.scan}
 
@@ -316,7 +320,7 @@ async function mulaiKamera(){
   await siapDetektor();
   const a=await navigator.mediaDevices.getUserMedia({video:{facingMode:arah,width:{ideal:1280},height:{ideal:720}},audio:false});
   if(no!==putaran){a.getTracks().forEach(t=>t.stop());return}
-  aliran=a;$('v').srcObject=a;await $('v').play();
+  aliran=a;$('v').srcObject=a;await $('v').play();siapSenter();
   if(navigator.wakeLock)navigator.wakeLock.request('screen').then(k=>kunciLayar=k).catch(()=>{});
   while(no===putaran){
    if($('v').readyState>=2){try{const t=await detektor($('v'));if(t&&no===putaran)terbaca(t)}catch(e){}}
@@ -329,6 +333,12 @@ async function mulaiKamera(){
  }
 }
 function stopKamera(){putaran++;if(aliran){aliran.getTracks().forEach(t=>t.stop());aliran=null}if(kunciLayar){kunciLayar.release().catch(()=>{});kunciLayar=null}}
+// senter hanya tampil di HP yang mendukung
+let senterMau=false;
+async function senter(nyala){const t=aliran&&aliran.getVideoTracks()[0];if(!t)return;try{await t.applyConstraints({advanced:[{torch:nyala}]});senterMau=nyala}catch(e){senterMau=false}$('senter').setAttribute('aria-pressed',String(senterMau))}
+function siapSenter(){const t=aliran&&aliran.getVideoTracks()[0];let ada=false;try{ada=!!(t&&t.getCapabilities&&t.getCapabilities().torch)}catch(e){}$('senter').style.display=ada?'block':'none';if(ada&&senterMau)senter(true)}
+$('senter').onclick=()=>senter(!senterMau);
+$('blmK').onclick=async()=>{const b=$('blmK');b.disabled=true;b.textContent='Mengirim...';await kirim();b.disabled=false;b.textContent='Kirim sekarang';if(antre.length)$('blmT').textContent=`${antre.length} scan belum terkirim. Periksa internet.`};
 $('kamUlang').onclick=mulaiKamera;
 $('ganti').onclick=()=>{arah=arah==='environment'?'user':'environment';mulaiKamera()};
 document.addEventListener('visibilitychange',()=>{if(layar!=='scan')return;if(document.hidden)stopKamera();else{mulaiKamera();segarkan().then(kirim)}});
@@ -359,6 +369,8 @@ detak();setInterval(()=>{detak();if(!$('pop').classList.contains('on'))pita()},5
 setInterval(kirim,15000);setInterval(()=>{if(kunci&&layar==='scan')segarkan()},600000);
 addEventListener('online',()=>segarkan().then(kirim));addEventListener('offline',()=>{putus=true;pita()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// minta browser tidak membuang scan yang belum terkirim
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(kunci){buka('scan');pita();segarkan().then(kirim)}else buka('daftar');
 </script>
 </body>
