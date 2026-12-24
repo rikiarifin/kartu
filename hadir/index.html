@@ -341,13 +341,15 @@ async function halKartu(){
  $('main').innerHTML=`<section class="ats"><div><div class="ab">Data dan foto diambil langsung dari menu Siswa</div><h1>Cetak kartu</h1></div></section><div class="kt"><section>
  ${cetakIni?`<div class="pl"><b>${cetakIni.length} siswa pilihan</b><button class="b kc" id="bp">Per kelas</button></div>`:`${f('Kelas',pil('kelas',kk.length?kk:[''],setelanKelas))}${f('Siswa yang dicetak',pil('jenis',[['belum','Belum dicetak'],['semua','Semua siswa di kelas ini']],setelan.jenis))}`}
  ${f('Susunan',pil('mode',[['bolak','Bolak-balik, lembar cermin'],['depan','Kartu tegak saja'],['belakang','Kartu mendatar saja'],['pasang','Depan dan belakang berdampingan']],setelan.mode))}${f('Jarak potong',pil('jarak',[['mudah','Mudah dipotong'],['hemat','Hemat kertas']],setelan.jarak))}
- <div id="inf" class="ab" aria-live="polite"></div><div class="ak" style="justify-content:flex-start"><button class="b u" id="ct" disabled>Cetak</button><button class="b" id="un" disabled>Unduh PDF</button></div>
+ <div id="inf" class="ab" aria-live="polite"></div><div class="ak" style="justify-content:flex-start"><button class="b u" id="ct" disabled>Cetak</button><button class="b" id="un" disabled>Unduh PDF</button></div><button class="b kc" id="dfk">Unduh daftar kartu (Excel)</button>
  ${atur?'<button class="b kc" id="tdi" disabled>Tandai sudah dicetak</button><button class="b" id="sk">Ubah logo, kop, dan tanda tangan</button>'+(bolehTemplat()?'<button class="b" id="tpl">Ganti template kartu</button>':''):''}<p>Saat mencetak: kertas A4, skala 100%, margin None, dan aktifkan Background graphics.</p></section><div id="tpt"></div></div>`;
  const ganti=()=>{setelanKelas=$('[name=kelas]')?.value??setelanKelas;setelan.jenis=$('[name=jenis]')?.value??setelan.jenis;muatKartu()};
  $$('[name=kelas],[name=jenis]').forEach(x=>x.onchange=ganti);
  $$('[name=mode],[name=jarak]').forEach(x=>x.onchange=async()=>{setelan[x.name]=x.value;const H=await mesin();if(kartuTampil.length)infoKartu(H.susun({mode:setelan.mode,jarak:setelan.jarak}))});
  if($('#bp'))$('#bp').onclick=()=>{cetakIni=null;halKartu()};
  $('#ct').onclick=async()=>{(await mesin()).cetak()};
+ $('#dfk').onclick=()=>kerja($('#dfk'),'Menyiapkan...',()=>{const u=[...siswa].sort((a,b)=>urut(a.kelas,b.kelas)||a.nama.localeCompare(b.nama,'id')),h=(d,k)=>[k,d.length,d.filter(s=>s.kartu==='Sudah').length,d.filter(s=>s.kartu!=='Sudah').length,d.filter(s=>!s.foto).length];
+  return unduhExcel(`Daftar kartu ${hariIni()}.xlsx`,null,[['Ringkasan',[['Kelas','Jumlah siswa','Kartu sudah dicetak','Belum dicetak','Belum ada foto'],...kk.map(k=>h(u.filter(s=>s.kelas===k),k)),h(u,'Semua kelas')]],['Daftar kartu',[['No','NISN','NIS','Nama','Kelas','Foto','Kartu'],...u.map((s,i)=>[i+1,s.nisn,s.nis,s.nama,s.kelas,s.foto?'Ada':'Belum ada',s.kartu==='Sudah'?'Sudah dicetak':'Belum dicetak'])]]])});
  $('#un').onclick=()=>kerja($('#un'),'Membuat PDF...',async()=>{const H=await mesin();if(!await H.unduh(t=>$('#inf').textContent=t))throw Error($('#inf').textContent||'PDF belum jadi.')});
  if(atur){$('#tdi').onclick=tandai;$('#sk').onclick=halSekolah;if($('#tpl'))$('#tpl').onclick=halTemplat}
  muatKartu();
@@ -435,10 +437,10 @@ async function halAbsensi(){
  if(!await muatSiswa())return;const kk=kelasAda(),r=lihat.cara==='rekap';if(lihat.kelas===null||lihat.kelas&&!kk.includes(lihat.kelas))lihat.kelas=kk[0]||'';if(r&&!lihat.kelas)lihat.kelas=kk[0]||'';
  lihat.tanggal=lihat.tanggal||hariIni();lihat.bulan=lihat.bulan||hariIni().slice(0,7);
  $('main').innerHTML=`<section class="ats"><div><div class="ab" id="ktg">${r?'':esc(tglTeks(lihat.tanggal))}</div><h1>${r?'Rekap absensi':'Absensi'}</h1></div><div class="tak"><div class="sg"><button class="b" data-c="hari" aria-pressed="${!r}">Harian</button><button class="b" data-c="rekap" aria-pressed="${r}">Rekap bulanan</button></div><a class="b" href="scan/${location.search}" target="_blank" rel="noopener">Buka halaman scan</a></div></section>
- <section class="sr tak">${f('Kelas',pil('kelas',[...(r?[]:[['','Semua kelas']]),...kk],lihat.kelas)).replace('class="f "','class="f" style="flex:0 1 220px"')}${r?f('Bulan',inp('bulan',lihat.bulan,`type="month" max="${hariIni().slice(0,7)}"`)):f('Tanggal',inp('tanggal',lihat.tanggal,`type="date" max="${hariIni()}"`))}${r?'<div class="ak" style="align-items:flex-end"><button class="b" id="ctk" disabled>Cetak</button><button class="b u" id="xl" disabled>Unduh Excel</button></div>':''}</section><div id="ia"><div class="ks" aria-busy="true"><h2>Memuat absensi...</h2></div></div>`;
+ <section class="sr tak">${f('Kelas',pil('kelas',[...(r?[]:[['','Semua kelas']]),...kk],lihat.kelas)).replace('class="f "','class="f" style="flex:0 1 220px"')}${r?f('Bulan',inp('bulan',lihat.bulan,`type="month" max="${hariIni().slice(0,7)}"`)):f('Tanggal',inp('tanggal',lihat.tanggal,`type="date" max="${hariIni()}"`))}${r?'<div class="ak" style="align-items:flex-end"><button class="b kc" id="tdt">Tanda tangan</button><button class="b" id="ctk" disabled>Cetak</button><button class="b u" id="xl" disabled>Unduh Excel</button></div>':''}</section><div id="ia"><div class="ks" aria-busy="true"><h2>Memuat absensi...</h2></div></div>`;
  $$('[data-c]').forEach(b=>b.onclick=()=>{lihat.cara=b.dataset.c;buka()});
  $('[name=kelas]').onchange=e=>{lihat.kelas=e.target.value;r?muatRekap():gambarAbsen()};
- if(r){$('[name=bulan]').onchange=e=>{if(e.target.value){lihat.bulan=e.target.value;muatRekap()}};muatRekap()}
+ if(r){$('#tdt').onclick=()=>kerja($('#tdt'),'Membuka...',async()=>{await muatRekapBulanan();REKAP.atur(lihat.kelas)});$('[name=bulan]').onchange=e=>{if(e.target.value){lihat.bulan=e.target.value;muatRekap()}};muatRekap()}
  else{$('[name=tanggal]').onchange=e=>{if(e.target.value){lihat.tanggal=e.target.value;$('#ktg').textContent=tglTeks(lihat.tanggal);absen=null;muatAbsen()}};absen=null;muatAbsen()}
 }
 const galatIsi=(e,ulang)=>{if(!saya||!$('#ia'))return;$('#ia').innerHTML=`<div class="ks"><h2>Absensi belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('#ia button').onclick=ulang};
@@ -479,9 +481,9 @@ async function muatRekap(){
  $('#ktg').textContent=`Kelas ${kelas}, ${bl}, ${h} hari sekolah`;
  if(!h){I.innerHTML=`<div class="ks"><h2>Belum ada absensi di ${esc(bl)}</h2><p>Hari dihitung setelah paling sedikit seperempat kelas ini scan.</p></div>`;return}
  I.innerHTML=`<div class="tb"><table style="min-width:720px"><thead><tr><th>Nama</th>${['Tepat waktu','Terlambat','Sakit','Izin','Tanpa keterangan','Kehadiran'].map(x=>`<th style="text-align:right">${x}</th>`).join('')}</tr></thead><tbody>${r.siswa.map(x=>`<tr><td><b>${esc(x[2])}</b></td>${[3,4,5,6,7].map(i=>`<td style="text-align:right">${i===7&&x[i]?`<span class="bl">${x[i]}</span>`:x[i]}</td>`).join('')}<td>${ps(x)}%</td></tr>`).join('')}</tbody></table></div><p class="ab tak">Hari dihitung per kelas, hanya kalau paling sedikit seperempat siswanya scan. Siswa baru dihitung sejak ia terdaftar. Hari ini masuk hitungan setelah scan ditutup.</p>`;
- $('#ctk').disabled=$('#xl').disabled=false;$('#ctk').onclick=()=>print();
- $('#xl').onclick=()=>unduhExcel(`Rekap absensi ${kelas} ${bl}.xlsx`,[[`Rekap absensi kelas ${kelas}`],[sekolah],[`${bl}, ${h} hari sekolah`],[],['No','NISN','NIS','Nama','Tepat waktu','Terlambat','Sakit','Izin','Tanpa keterangan','Hari dihitung','Kehadiran (%)'],...r.siswa.map((x,i)=>[i+1,...x,ps(x)])]);
+ $('#ctk').disabled=$('#xl').disabled=false;[['#ctk','cetak'],['#xl','excel']].forEach(([q,c])=>{const b=$(q);b.onclick=()=>kerja(b,'Menyiapkan...',async()=>{await muatRekapBulanan();await REKAP[c](await REKAP.ambil(r,kelas,bulan,t=>b.textContent=t))})});
 }
+const muatRekapBulanan=async()=>{if(!window.REKAP)await muatSkrip('rekap.js?v=1')};
 // .xlsx kecil tanpa pustaka; pembungkus zip-nya memakai pembuat kartu. lembar = [[nama, baris], ...]
 async function unduhExcel(nama,isi,lembar=[['Rekap',isi]]){
  await mesin();const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',O='http://schemas.openxmlformats.org/',W=O+'spreadsheetml/2006/main',T='application/vnd.openxmlformats-officedocument.spreadsheetml.',D=O+'officeDocument/2006/relationships',R=O+'package/2006/relationships';
